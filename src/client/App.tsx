@@ -1,17 +1,24 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import AdSlot from './AdSlot'
 import Learn from './Learn'
 import Online from './Online'
+import Quick from './Quick'
 import Solo from './Solo'
-import { load, roomCode, save } from './storage'
+import { load, playerToken, roomCode, save } from './storage'
 
 const codeFromUrl = () => new URLSearchParams(location.search).get('oda')?.toUpperCase().match(/^[A-Z2-9]{6}$/)?.[0] ?? ''
 
-type Screen = { kind: 'home' } | { kind: 'solo' } | { kind: 'learn' } | { kind: 'online'; code: string; create: boolean }
+type Screen = { kind: 'home' } | { kind: 'solo' } | { kind: 'learn' } | { kind: 'quick' } | { kind: 'online'; code: string; create: boolean }
+
+interface Row { name: string; wins: number; losses: number; points: number; rating: number }
 
 export default function App() {
   const [name, setName] = useState(() => load('tavla-name'))
   const [invite, setInvite] = useState(codeFromUrl)
+  const [profile, setProfile] = useState<Row | null>(null)
+  const [top, setTop] = useState<Row[]>([])
+  const [notify, setNotify] = useState<NotificationPermission | 'yok'>(() =>
+    typeof Notification === 'undefined' ? 'yok' : Notification.permission)
   const [screen, setScreen] = useState<Screen>(() => {
     // A refresh (or the phone reloading the tab) goes straight back to the seat.
     const code = codeFromUrl()
@@ -20,12 +27,33 @@ export default function App() {
 
   const home = () => { save('tavla-room', ''); history.replaceState(null, '', '/'); setInvite(''); setScreen({ kind: 'home' }) }
   const play = (code: string, create: boolean) => { save('tavla-name', name); setScreen({ kind: 'online', code, create }) }
+  const paired = useCallback((code: string) => play(code, false), [name])
+
+  useEffect(() => {
+    if (screen.kind !== 'home') return
+    let alive = true
+    fetch(`/api/profile?token=${playerToken()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((row) => { if (alive) setProfile(row as Row | null) })
+      .catch(() => { /* çevrimdışı */ })
+    fetch('/api/leaderboard')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => { if (alive) setTop(rows as Row[]) })
+      .catch(() => { /* çevrimdışı */ })
+    return () => { alive = false }
+  }, [screen.kind])
+
+  const askNotify = () => {
+    if (typeof Notification === 'undefined') return
+    Notification.requestPermission().then(setNotify).catch(() => { /* izin verilmedi */ })
+  }
 
   return (
     <div className="app">
       <button className="logo" onClick={home}>⚄ TAVLA</button>
       {screen.kind === 'solo' && <Solo onExit={home} />}
       {screen.kind === 'learn' && <Learn onExit={home} />}
+      {screen.kind === 'quick' && <Quick name={name || 'Oyuncu'} onPaired={paired} onExit={home} />}
       {screen.kind === 'online' && <Online code={screen.code} create={screen.create} name={name || 'Oyuncu'} onExit={home} />}
       {screen.kind === 'home' && (
         <main className="stack-page">
@@ -37,10 +65,37 @@ export default function App() {
               ? <button className="gold big" onClick={() => play(invite, false)}>Masaya otur</button>
               : <>
                   <button className="gold big" onClick={() => play(roomCode(), true)}>Arkadaşınla oyna</button>
+                  <button className="ghost" onClick={() => { save('tavla-name', name); setScreen({ kind: 'quick' }) }}>⚡ Rastgele rakip bul</button>
                   <button className="ghost" onClick={() => setScreen({ kind: 'solo' })}>Bilgisayara karşı oyna</button>
                 </>}
           </section>
           <button className="ghost" onClick={() => setScreen({ kind: 'learn' })}>🎬 Tavla bilmiyorum, öğret</button>
+          {profile && profile.wins + profile.losses > 0 && (
+            <section className="panel center me">
+              <h3>Karnen</h3>
+              <p><b>{profile.rating}</b> puan · {profile.wins} galibiyet · {profile.losses} mağlubiyet · {profile.points} el puanı</p>
+            </section>
+          )}
+          {top.length > 0 && (
+            <section className="panel">
+              <h3 className="center-text">🏆 Liderlik tablosu</h3>
+              <div className="table-panel">
+                <table className="lb">
+                  <thead><tr><th>#</th><th>Oyuncu</th><th>Puan</th><th>G</th><th>M</th></tr></thead>
+                  <tbody>
+                    {top.slice(0, 10).map((row, index) => (
+                      <tr key={`${row.name}-${index}`}>
+                        <td>{index + 1}</td><td>{row.name}</td><td>{row.rating}</td><td>{row.wins}</td><td>{row.losses}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+          {notify === 'default' && (
+            <button className="ghost" onClick={askNotify}>🔔 Sıra sende bildirimini aç</button>
+          )}
           <AdSlot place="lobi" />
           <footer>Gerçek parayla bahis yoktur. · <a href="/gizlilik.html">Gizlilik</a></footer>
         </main>

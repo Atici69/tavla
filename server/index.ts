@@ -1,10 +1,16 @@
 import { DurableObject } from 'cloudflare:workers'
-import { act, emptyRoom, join, statsBetween, viewFor, type ClientMessage, type RoomData, type ServerMessage, type Stat } from '../src/shared/room'
+import {
+  act, emptyRoom, join, normalizeRoom, resultBetween, statsBetween, timeoutAct, viewFor,
+  type ClientMessage, type RoomData, type ServerMessage, type Stat,
+} from '../src/shared/room'
 import type { BackgammonPlayer } from '../src/shared/engine'
+import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
 
 interface Env {
   ROOMS: DurableObjectNamespace<Room>
   STATS: DurableObjectNamespace<Stats>
+  PROFILES: DurableObjectNamespace<Profiles>
+  LOBBY: DurableObjectNamespace<Lobby>
   ASSETS: Fetcher
   ADMIN_KEY?: string
 }
@@ -26,7 +32,118 @@ export class Stats extends DurableObject<Env> {
   }
 }
 
+/** Anonymous profiles: the browser's random token is the key. No name, e-mail or sign-up is needed. */
+export class Profiles extends DurableObject<Env> {
+  private async all(): Promise<Record<string, PlayerProfile>> {
+    return (await this.ctx.storage.get<Record<string, PlayerProfile>>('profiles')) ?? {}
+  }
+
+  async record(result: GameResult): Promise<void> {
+    const { winner, loser } = result
+    if (winner.token === loser.token || winner.token.length < 16 || loser.token.length < 16) return
+    const all = await this.all()
+    const before = (token: string, name: string): PlayerProfile => {
+      const saved = all[token]
+      return saved ? { ...saved, name: name || saved.name } : blankProfile(token, name || 'Oyuncu')
+    }
+    const [w, l] = applyGame(before(winner.token, winner.name), before(loser.token, loser.name), Math.max(0, result.points))
+    all[winner.token] = w
+    all[loser.token] = l
+    await this.ctx.storage.put('profiles', all)
+  }
+
+  async top(): Promise<PlayerProfile[]> {
+    return leaderboardRows(Object.values(await this.all()))
+  }
+
+  async getProfile(token: string): Promise<PlayerProfile | null> {
+    if (token.length < 16 || token.length > 80) return null
+    return (await this.all())[token] ?? null
+  }
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+function newRoomCode(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('')
+}
+
+interface LobbyAttachment { name: string; token: string; room?: string }
+
+/** Single queue for random opponents. Two waiting players get a fresh room code. */
+export class Lobby extends DurableObject<Env> {
+  async fetch(request: Request): Promise<Response> {
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket gerekli', { status: 426 })
+    const url = new URL(request.url)
+    const name = (url.searchParams.get('name') ?? '').trim().slice(0, 20) || 'Oyuncu'
+    const token = url.searchParams.get('token') ?? ''
+    if (token.length < 16 || token.length > 80) return new Response('Geçersiz istek', { status: 400 })
+    const [client, server] = Object.values(new WebSocketPair())
+    this.ctx.acceptWebSocket(server)
+    server.serializeAttachment({ name, token } satisfies LobbyAttachment)
+    this.pair()
+    return new Response(null, { status: 101, webSocket: client })
+  }
+
+  private send(socket: WebSocket, message: { type: 'waiting' } | { type: 'paired'; code: string } | { type: 'error'; message: string }) {
+    try { socket.send(JSON.stringify(message)) } catch { /* socket already closed */ }
+  }
+
+  private waiting(): WebSocket[] {
+    return this.ctx.getWebSockets().filter((s) => !(s.deserializeAttachment() as LobbyAttachment | null)?.room)
+  }
+
+  private async pair(): Promise<void> {
+    for (;;) {
+      const queue = this.waiting()
+      if (queue.length < 2) return
+      const [first, second] = queue
+      const a = first.deserializeAttachment() as LobbyAttachment
+      const b = second.deserializeAttachment() as LobbyAttachment
+      const code = newRoomCode()
+      // Mark both before awaiting, so a second pairing pass cannot pick them again.
+      first.serializeAttachment({ ...a, room: code } satisfies LobbyAttachment)
+      second.serializeAttachment({ ...b, room: code } satisfies LobbyAttachment)
+      try {
+        await this.env.ROOMS.get(this.env.ROOMS.idFromName(code)).ensure()
+      } catch (error) {
+        console.error('lobby ensure', error)
+        this.send(first, { type: 'error', message: 'Masa açılamadı, tekrar dene.' })
+        this.send(second, { type: 'error', message: 'Masa açılamadı, tekrar dene.' })
+        try { first.close() } catch { /* already closed */ }
+        try { second.close() } catch { /* already closed */ }
+        continue
+      }
+      if (first.readyState !== 1 || second.readyState !== 1) {
+        // One player left while the room was being opened. Put the other back in the queue.
+        const alive = first.readyState === 1 ? first : second.readyState === 1 ? second : null
+        if (alive) {
+          const info = alive.deserializeAttachment() as LobbyAttachment
+          alive.serializeAttachment({ name: info.name, token: info.token } satisfies LobbyAttachment)
+          this.send(alive, { type: 'waiting' })
+        }
+        try { first.close() } catch { /* already closed */ }
+        try { second.close() } catch { /* already closed */ }
+        continue
+      }
+      this.send(first, { type: 'paired', code })
+      this.send(second, { type: 'paired', code })
+    }
+  }
+
+  async webSocketMessage() { /* The client only listens. */ }
+
+  async webSocketClose(socket: WebSocket) {
+    try { socket.close() } catch { /* already closed */ }
+  }
+
+  async webSocketError(socket: WebSocket) {
+    try { socket.close() } catch { /* already closed */ }
+  }
+}
+
 const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName('toplam'))
+const profilesOf = (env: Env) => env.PROFILES.get(env.PROFILES.idFromName('oyuncular'))
 
 async function sameSecret(given: string, expected: string): Promise<boolean> {
   const digest = async (text: string) =>
@@ -43,6 +160,14 @@ function secureRandom(): number {
 }
 
 export class Room extends DurableObject<Env> {
+  /** Creates an empty table. Used by the random match queue before it sends the code. */
+  async ensure(): Promise<void> {
+    if (await this.ctx.storage.get('room')) return
+    await this.ctx.storage.put('room', emptyRoom())
+    await this.ctx.storage.put('idleAt', Date.now() + IDLE_MS)
+    await this.ctx.storage.setAlarm(Date.now() + IDLE_MS)
+  }
+
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket gerekli', { status: 426 })
     if (this.ctx.getWebSockets().length >= 6) return new Response('Oda dolu', { status: 429 })
@@ -71,11 +196,28 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  /** Keeps the room alive, and rings at the turn deadline when a game is running. */
+  private async schedule(room: RoomData) {
+    const idleAt = Date.now() + IDLE_MS
+    await this.ctx.storage.put('idleAt', idleAt)
+    const active = room.game && !room.game.winner && room.deadline ? room.deadline : null
+    await this.ctx.storage.setAlarm(active ? Math.min(active, idleAt) : idleAt)
+  }
+
+  private async count(before: RoomData | undefined, after: RoomData) {
+    const stats = statsBetween(before, after)
+    // Counting must never interrupt a game.
+    if (stats.length) await statsOf(this.env).add(stats).catch((error) => console.error('stats', error))
+    const result = resultBetween(before, after)
+    if (result) await profilesOf(this.env).record(result).catch((error) => console.error('profiles', error))
+  }
+
   async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {
     if (typeof raw !== 'string' || raw.length > 1000) return socket.close(1009, 'mesaj çok büyük')
     try {
       const message = JSON.parse(raw) as ClientMessage
-      const stored = await this.ctx.storage.get<RoomData>('room')
+      const saved = await this.ctx.storage.get<RoomData>('room')
+      const stored = saved ? normalizeRoom(saved) : undefined
       let room: RoomData
       if (message.type === 'join') {
         if (typeof message.token !== 'string' || message.token.length < 16 || typeof message.name !== 'string') {
@@ -97,37 +239,77 @@ export class Room extends DurableObject<Env> {
         room = act(stored, seat, message, secureRandom)
       }
       await this.ctx.storage.put('room', room)
-      await this.ctx.storage.setAlarm(Date.now() + IDLE_MS)
+      await this.schedule(room)
       this.broadcast(room)
-      const stats = statsBetween(stored, room)
-      // Counting must never interrupt a game.
-      if (stats.length) await statsOf(this.env).add(stats).catch((error) => console.error('stats', error))
+      await this.count(stored, room)
     } catch (error) {
       this.send(socket, { type: 'error', message: error instanceof Error ? error.message : 'Hata' })
     }
   }
 
   async webSocketClose(socket: WebSocket) {
-    const room = await this.ctx.storage.get<RoomData>('room')
-    if (room) this.broadcast(room, socket)
+    const saved = await this.ctx.storage.get<RoomData>('room')
+    if (saved) this.broadcast(normalizeRoom(saved), socket)
     try { socket.close() } catch { /* already closed */ }
   }
 
   async alarm() {
-    if (this.ctx.getWebSockets().length > 0) return this.ctx.storage.setAlarm(Date.now() + IDLE_MS)
-    await this.ctx.storage.deleteAll()
+    const saved = await this.ctx.storage.get<RoomData>('room')
+    if (!saved) return
+    const room = normalizeRoom(saved)
+    const sockets = this.ctx.getWebSockets()
+    const idleAt = (await this.ctx.storage.get<number>('idleAt')) ?? 0
+    if (sockets.length === 0) {
+      if (Date.now() >= idleAt) { await this.ctx.storage.deleteAll(); return }
+      await this.ctx.storage.setAlarm(idleAt)
+      return
+    }
+    if (room.game && !room.game.winner && room.deadline && room.deadline <= Date.now()) {
+      let next: RoomData
+      try {
+        next = timeoutAct(room, secureRandom)
+      } catch (error) {
+        console.error('timeout', error)
+        next = { ...room, deadline: null }
+      }
+      await this.ctx.storage.put('room', next)
+      await this.schedule(next)
+      this.broadcast(next)
+      await this.count(room, next)
+      return
+    }
+    await this.schedule(room)
   }
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname === '/api/stats') {
+    const url = new URL(request.url)
+    if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
       const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
       if (!(await sameSecret(given, env.ADMIN_KEY))) return new Response('Yetkisiz', { status: 401 })
       return Response.json(await statsOf(env).recent(), { headers: { 'Cache-Control': 'no-store' } })
     }
-    const match = new URL(request.url).pathname.match(/^\/ws\/([A-Z2-9]{6})$/)
+    if (url.pathname === '/api/leaderboard') {
+      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+      const rows = await profilesOf(env).top()
+      return Response.json(
+        rows.map(({ token: _token, ...row }) => row),
+        { headers: { 'Cache-Control': 'no-store' } },
+      )
+    }
+    if (url.pathname === '/api/profile') {
+      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+      const profile = await profilesOf(env).getProfile(url.searchParams.get('token') ?? '')
+      if (!profile) return Response.json(null, { headers: { 'Cache-Control': 'no-store' } })
+      const { token: _token, ...safe } = profile
+      return Response.json(safe, { headers: { 'Cache-Control': 'no-store' } })
+    }
+    if (url.pathname === '/ws/quick') {
+      return env.LOBBY.get(env.LOBBY.idFromName('lobi')).fetch(request)
+    }
+    const match = url.pathname.match(/^\/ws\/([A-Z2-9]{6})$/)
     if (match) return env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request)
     return env.ASSETS.fetch(request)
   },

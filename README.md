@@ -1,21 +1,44 @@
 # Tavla
 
-Davet linkiyle iki kişilik online tavla. Üyelik ve indirme yok. Bilgisayara karşı oynama da var.
+Davet linkiyle veya rastgele rakiplerle iki kişilik online tavla. Üyelik ve indirme yok. Bilgisayara karşı oynama da var.
 
 - Zar sunucuda atılır, her hamle sunucuda doğrulanır.
 - Bağlantı kopunca aynı linkle aynı koltuğa dönülür.
 - Açılış zarı, mars / katmerli mars, rövanş, skor, pes etme.
-- Henüz yok: katlama küpü, hamle geri alma, süre sınırı, üyelik.
+- Katlama küpü (×2'den ×64'e, kabul / red).
+
+## Yeni özellikler
+
+- **Rastgele rakip:** Ana sayfadaki "⚡ Rastgele rakip bul" düğmesi bir kuyruğa girer. İki oyuncu gelince masa otomatik açılır (`/ws/quick`, `Lobby` Durable Object).
+- **Katlama küpü:** Sırası gelen oyuncu, zar atmadan önce katlar. Rakip kabul ederse küp ikiye katlanır ve onda kalır; reddederse katlayan küpün değeri kadar puan alır.
+- **Hamle geri alma:** Zar atıldıktan sonra yapılan hamleler için rakibe istek gidir. Rakip kabul ederse zar sonrası duruma dönülür. Turda bir kez kullanılır. Bilgisayara karşı oyunda geri alma sınırsız ve anındadır.
+- **Süre sınırı:** Her hamle için 60 saniye. Süre dolarak oynanmazsa sunucu o turu bilgisayar seviyesi "orta" ile oynar. Katlama yanıtı gelmezse katlama reddedilmiş sayılır.
+- **Hızlı mesaj:** Hazır emoji ve kısa cümleler (`QUICK_CHAT`). Serbest metin yoktur.
+- **Karnen ve liderlik tablosu:** Tarayıcıdaki rastgele oyuncu anahtarına bağlı anonim profil. Galibiyet, mağlubiyet, el puanı ve Elo benzeri puan (1000'den başlar). İlk 20 oyuncu tabloda görünür. E-posta veya üyelik gerekmez.
+- **Sıra sende bildirimi:** Sekme arka plandayken sıra sana geldiğinde başlık değişir. Bildirim izni verirsen tarayıcı bildirimi de gelir.
+- **PWA:** `manifest.webmanifest` ve simgeler ile telefon ana ekranına eklenebilir.
+
+Henüz yok: e-posta/Google ile üyelik, arkadaş listesi, maç geçmişi, turnuva.
 
 ## Çalıştırma
     npm install
     npm run dev      # http://localhost:8787
     npm test
+    npm run build
+
+## API
+
+- `GET /api/leaderboard` — ilk 20 oyuncu (ad, puan, galibiyet, mağlubiyet, el puanı).
+- `GET /api/profile?token=<oyuncu anahtarı>` — kendi profilin.
+- `GET /api/stats` — yönetici sayacı (`ADMIN_KEY` gerekir).
+- `WS /ws/quick?name=<ad>&token=<anahtar>` — rastgele rakip kuyruğu.
+- `WS /ws/<6 haneli oda kodu>` — oyun masası.
 
 ## Yayınlama (Cloudflare)
 Cloudflare panelinde Workers & Pages > Create > Import a repository ile bu depoyu seçin.
 Build command: `npm run build` · Deploy command: `npx wrangler deploy`
-Sonra Worker ayarlarından alan adını bağlayın.
+Sonra Worker ayarlarından alan adını bağlayın. Bu depoda `wrangler.jsonc` içinde `ultraentegre.site` özel alan adı tanımlıdır.
+`wrangler.jsonc` içindeki Durable Object geçişleri (v1–v4) korunmalıdır.
 
 ## Ders videoları
 `scripts/lessons.json` dosyasındaki metin ve hamlelerden `python3 scripts/make_lessons.py` ile üretilir (Pillow ve ffmpeg gerekir).

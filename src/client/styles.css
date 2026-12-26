@@ -56,3 +56,22 @@ input{width:min(100%,280px);text-align:center}
 .lesson{display:flex;flex-direction:column;gap:10px}.lesson h3{margin:0;color:var(--accent)}
 .lesson video{width:100%;aspect-ratio:1;border-radius:12px;background:#fff0cf}
 .lesson summary{cursor:pointer;color:var(--accent);font-weight:600}.lesson ul{padding-left:18px;line-height:1.5}
+.infobar{display:flex;justify-content:center;gap:8px;font-size:13px;color:#7a5c43;flex-wrap:wrap}
+.timer{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:#fff;border:1px solid #d9a55c;font-size:13px;color:var(--cream)}
+.timer.low{background:#ffe0d6;border-color:#e8603c;color:#c0392b}
+.banner{display:flex;flex-direction:column;gap:8px;padding:14px 12px;border-radius:16px;background:#fff;border:2px solid #f2a81d;box-shadow:0 8px 20px #d98a1c33;font-weight:600}
+.banner p{margin:0}
+.chat{display:flex;flex-direction:column;gap:8px}
+.chip{padding:7px 12px;font-size:15px}
+.chip:disabled{opacity:.5}
+.messages{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bubble{background:#fff;border:1px solid #f0d29a;border-radius:999px;padding:4px 10px;font-size:13px}
+.bubble.mine{background:#fff1d6}
+.bubble b{color:var(--accent);font-weight:700}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #f2a81d;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.me h3,.center-text{margin:0;color:var(--accent)}
+.table-panel{width:100%;overflow-x:auto}
+.lb{width:100%;border-collapse:collapse;font-size:14px}
+.lb td,.lb th{padding:6px 8px;border-bottom:1px solid #f3dfb6;text-align:right}
+.lb td:first-child,.lb th:first-child,.lb td:nth-child(2),.lb th:nth-child(2){text-align:left}
