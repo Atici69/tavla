@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Tavla · Maç sayacı</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#ffe9c4;color:#3b2416;max-width:560px;margin:0 auto;padding:20px 12px}
+form{display:flex;gap:8px}input{flex:1;min-width:0;padding:12px;border:1px solid #d9a55c;border-radius:10px;font-size:16px}
+button{padding:12px 18px;border:0;border-radius:10px;background:#f7b733;font-weight:700}
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.today div{background:#fff;border-radius:12px;padding:12px;text-align:center}.today b{display:block;font-size:30px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px}td,th{padding:8px;text-align:right;border-bottom:1px solid #f3dfb6}td:first-child,th:first-child{text-align:left}
+</style>
+<h1>Maç sayacı</h1>
+<form id="f"><input id="k" type="password" placeholder="Yönetici parolası" autocomplete="current-password" required><button>Göster</button></form>
+<p id="m" role="status"></p>
+<div class="today" id="t"></div>
+<table id="d" hidden><thead><tr><th>Gün</th><th>Masa</th><th>Başlayan</th><th>Biten</th></tr></thead><tbody></tbody></table>
+<script>
+const $ = (id) => document.getElementById(id)
+$('f').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  $('m').textContent = 'Yükleniyor…'; $('t').textContent = ''; $('d').hidden = true
+  try {
+    const response = await fetch('/api/stats', { headers: { Authorization: 'Bearer ' + $('k').value } })
+    if (!response.ok) throw new Error(await response.text())
+    const days = await response.json()
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())
+    const today = days.find((d) => d.date === date) || { tables: 0, started: 0, finished: 0 }
+    for (const [label, key] of [['Bugün masa', 'tables'], ['Başlayan maç', 'started'], ['Biten maç', 'finished']]) {
+      const box = document.createElement('div'), number = document.createElement('b')
+      number.textContent = today[key]; box.append(number, label); $('t').append(box)
+    }
+    const body = $('d').tBodies[0]; body.textContent = ''
+    for (const day of days) {
+      const row = body.insertRow()
+      for (const value of [day.date, day.tables, day.started, day.finished]) row.insertCell().textContent = value
+    }
+    $('d').hidden = !days.length
+    $('m').textContent = days.length ? '' : 'Henüz oynanan maç yok.'
+  } catch (error) { $('m').textContent = error.message }
+})
+</script>
+</html>

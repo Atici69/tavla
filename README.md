@@ -17,6 +17,11 @@ Cloudflare panelinde Workers & Pages > Create > Import a repository ile bu depoy
 Build command: `npm run build` · Deploy command: `npx wrangler deploy`
 Sonra Worker ayarlarından alan adını bağlayın.
 
+## Maç sayacı
+`/admin.html` son 30 günün kurulan masa, başlayan ve biten maç sayılarını gösterir (rövanşlar dahil, bilgisayara karşı oyunlar hariç).
+Parolayı Cloudflare'de Worker > Settings > Variables and Secrets bölümünden `ADMIN_KEY` adlı **Secret** olarak ekleyin
+(en az 8 karakter; uzun ve tahmin edilmesi zor olsun). Parolayı depoya yazmayın.
+
 ## Reklam (AdSense)
 1. Sitenizi AdSense'e ekleyip onay alın.
 2. İki görüntülü reklam birimi oluşturun.

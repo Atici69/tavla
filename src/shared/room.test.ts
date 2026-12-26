@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, emptyRoom, join } from './room'
+import { act, emptyRoom, join, statsBetween } from './room'
 import { getLegalNextMoves } from './engine'
 
 const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length] }
@@ -53,5 +53,17 @@ describe('online oda', () => {
       expect(room.game!.winner).not.toBeNull()
       expect(room.score.white + room.score.black).toBeGreaterThan(0)
     }
+  })
+  it('masa, başlayan ve biten maçlar bir kez sayılır', () => {
+    const first = join(emptyRoom(), 'a'.repeat(16), 'Ali', Math.random).room
+    expect(statsBetween(undefined, first)).toEqual(['tables'])
+    const playing = full()
+    expect(statsBetween(first, playing)).toEqual(['started'])
+    expect(statsBetween(playing, join(playing, 'b'.repeat(16), 'Veli', Math.random).room)).toEqual([])
+    const over = act(playing, 'black', { type: 'resign' }, Math.random)
+    expect(statsBetween(playing, over)).toEqual(['finished'])
+    const oneVote = act(over, 'white', { type: 'rematch' }, Math.random)
+    expect(statsBetween(over, oneVote)).toEqual([])
+    expect(statsBetween(oneVote, act(oneVote, 'black', { type: 'rematch' }, Math.random))).toEqual(['started'])
   })
 })

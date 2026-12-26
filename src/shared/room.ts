@@ -95,6 +95,19 @@ export function act(room: RoomData, seat: BackgammonPlayer, message: ClientMessa
   throw new Error('Geçersiz istek.')
 }
 
+export type Stat = 'tables' | 'started' | 'finished'
+
+/** What happened between two saved versions of a table, for the daily counters. */
+export function statsBetween(before: RoomData | undefined, after: RoomData): Stat[] {
+  const stats: Stat[] = []
+  const was = before?.game
+  const now = after.game
+  if (!before) stats.push('tables')
+  if (now && !now.winner && (!was || was.winner)) stats.push('started')
+  if (now?.winner && was && !was.winner) stats.push('finished')
+  return stats
+}
+
 export function viewFor(room: RoomData, you: BackgammonPlayer, online: Record<BackgammonPlayer, boolean>): RoomView {
   return {
     you, online,

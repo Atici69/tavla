@@ -1,8 +1,40 @@
 import { DurableObject } from 'cloudflare:workers'
-import { act, emptyRoom, join, viewFor, type ClientMessage, type RoomData, type ServerMessage } from '../src/shared/room'
+import { act, emptyRoom, join, statsBetween, viewFor, type ClientMessage, type RoomData, type ServerMessage, type Stat } from '../src/shared/room'
 import type { BackgammonPlayer } from '../src/shared/engine'
 
-interface Env { ROOMS: DurableObjectNamespace<Room>; ASSETS: Fetcher }
+interface Env {
+  ROOMS: DurableObjectNamespace<Room>
+  STATS: DurableObjectNamespace<Stats>
+  ASSETS: Fetcher
+  ADMIN_KEY?: string
+}
+
+type Day = Record<Stat, number>
+
+/** One instance holds the daily counters (Istanbul days). No player data is kept. */
+export class Stats extends DurableObject<Env> {
+  async add(stats: Stat[]) {
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())
+    const day = (await this.ctx.storage.get<Day>(`day:${date}`)) ?? { tables: 0, started: 0, finished: 0 }
+    for (const stat of stats) day[stat] += 1
+    await this.ctx.storage.put(`day:${date}`, day)
+  }
+
+  async recent(): Promise<(Day & { date: string })[]> {
+    const rows = await this.ctx.storage.list<Day>({ prefix: 'day:', reverse: true, limit: 30 })
+    return [...rows].map(([key, day]) => ({ date: key.slice(4), ...day }))
+  }
+}
+
+const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName('toplam'))
+
+async function sameSecret(given: string, expected: string): Promise<boolean> {
+  const digest = async (text: string) =>
+    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
+  const [a, b] = await Promise.all([digest(given), digest(expected)])
+  // Compare every byte so the answer time does not reveal how much matched.
+  return a.reduce((difference, byte, index) => difference | (byte ^ b[index]), 0) === 0
+}
 
 const IDLE_MS = 24 * 60 * 60 * 1000
 
@@ -67,6 +99,9 @@ export class Room extends DurableObject<Env> {
       await this.ctx.storage.put('room', room)
       await this.ctx.storage.setAlarm(Date.now() + IDLE_MS)
       this.broadcast(room)
+      const stats = statsBetween(stored, room)
+      // Counting must never interrupt a game.
+      if (stats.length) await statsOf(this.env).add(stats).catch((error) => console.error('stats', error))
     } catch (error) {
       this.send(socket, { type: 'error', message: error instanceof Error ? error.message : 'Hata' })
     }
@@ -86,6 +121,12 @@ export class Room extends DurableObject<Env> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname === '/api/stats') {
+      if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
+      const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+      if (!(await sameSecret(given, env.ADMIN_KEY))) return new Response('Yetkisiz', { status: 401 })
+      return Response.json(await statsOf(env).recent(), { headers: { 'Cache-Control': 'no-store' } })
+    }
     const match = new URL(request.url).pathname.match(/^\/ws\/([A-Z2-9]{6})$/)
     if (match) return env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request)
     return env.ASSETS.fetch(request)
