@@ -1,0 +1,294 @@
+[
+ {
+  "id": "1-amac",
+  "title": "1. Tahta ve amaç",
+  "summary": "Her oyuncunun 15 pulu var. Pullarını kendi evine getirip ilk toplayan kazanır.",
+  "scenes": [
+   {
+    "text": "Her oyuncunun 15 pulu vardır. Oyun hep bu dizilişle başlar.",
+    "white": {
+     "0": 2,
+     "11": 5,
+     "16": 3,
+     "18": 5
+    },
+    "black": {
+     "23": 2,
+     "12": 5,
+     "7": 3,
+     "5": 5
+    }
+   },
+   {
+    "text": "Beyaz pullar sağ üstten sola gider, aşağı iner ve sağa doğru ilerler. Siyahlar ters yönde yürür."
+   },
+   {
+    "text": "Sağ alttaki altı hane beyazın evidir.",
+    "mark": [
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   },
+   {
+    "text": "Amaç: bütün pullarını evine getir, sonra tahtadan topla. İlk bitiren kazanır."
+   }
+  ]
+ },
+ {
+  "id": "2-zar",
+  "title": "2. Zar ve hamle",
+  "summary": "Her zar bir pulu o kadar hane ilerletir. Çift gelirse dört hamle yapılır.",
+  "scenes": [
+   {
+    "text": "İki zar atılır. Her zar, bir pulu o sayı kadar ilerletir. Geldi: 3 ve 1.",
+    "dice": [
+     3,
+     1
+    ],
+    "white": {
+     "0": 2,
+     "11": 5,
+     "16": 3,
+     "18": 5
+    },
+    "black": {
+     "23": 2,
+     "12": 5,
+     "7": 3,
+     "5": 5
+    }
+   },
+   {
+    "text": "Bir pul 3, bir pul 1 hane gider. İkisi aynı haneye gelip \"kapı\" kurar.",
+    "dice": [
+     3,
+     1
+    ],
+    "moves": [
+     [
+      16,
+      19
+     ],
+     [
+      18,
+      19
+     ]
+    ]
+   },
+   {
+    "text": "Aynı sayı iki zarda da gelirse dört hamle yaparsın. Geldi: çift 2.",
+    "dice": [
+     2,
+     2
+    ],
+    "white": {
+     "0": 2,
+     "11": 5,
+     "16": 3,
+     "18": 5
+    },
+    "black": {
+     "23": 2,
+     "12": 5,
+     "7": 3,
+     "5": 5
+    }
+   },
+   {
+    "text": "Dört kez 2 hane ilerlenir. İstersen tek pulla, istersen farklı pullarla.",
+    "dice": [
+     2,
+     2
+    ],
+    "moves": [
+     [
+      11,
+      13
+     ],
+     [
+      11,
+      13
+     ],
+     [
+      16,
+      18
+     ],
+     [
+      16,
+      18
+     ]
+    ]
+   },
+   {
+    "text": "Mümkünse iki zarı da oynamak zorundasın. Yalnız biri oynanabiliyorsa büyük olanı oynarsın."
+   }
+  ]
+ },
+ {
+  "id": "3-kirma",
+  "title": "3. Kapı ve kırma",
+  "summary": "İki veya daha fazla pulun olduğu haneye rakip giremez. Tek kalan pul kırılabilir.",
+  "scenes": [
+   {
+    "text": "Bir hanede 2 veya daha çok pul \"kapı\"dır. Rakip oraya konamaz.",
+    "white": {
+     "0": 2,
+     "11": 5,
+     "16": 3,
+     "18": 5
+    },
+    "black": {
+     "4": 1,
+     "23": 1,
+     "12": 5,
+     "7": 3,
+     "5": 5
+    },
+    "mark": [
+     5,
+     7,
+     12
+    ]
+   },
+   {
+    "text": "Tek başına duran pul açıktadır. Buradaki siyah pul kırılabilir.",
+    "mark": [
+     4
+    ]
+   },
+   {
+    "text": "Beyaz 4 atınca pulunu o haneye götürür: siyah pul kırılır ve ortadaki bara gider.",
+    "dice": [
+     4
+    ],
+    "moves": [
+     [
+      0,
+      4
+     ]
+    ]
+   },
+   {
+    "text": "Kırık pulu olan oyuncu, onu oyuna sokmadan başka pul oynayamaz."
+   }
+  ]
+ },
+ {
+  "id": "4-kirik",
+  "title": "4. Kırık pulu sokmak",
+  "summary": "Kırık pul, rakibin evinden zara göre girer. Hane kapalıysa o zarla giremez.",
+  "scenes": [
+   {
+    "text": "Siyahın pulu kırık. Zarla beyazın evinden tekrar girmesi gerekir. Geldi: 6 ve 3.",
+    "white": {
+     "4": 1,
+     "0": 1,
+     "11": 5,
+     "16": 3,
+     "18": 5
+    },
+    "black": {
+     "23": 1,
+     "12": 5,
+     "7": 3,
+     "5": 5
+    },
+    "bar": {
+     "black": 1
+    },
+    "dice": [
+     6,
+     3
+    ]
+   },
+   {
+    "text": "6 zarının girdiği hane beyazın kapısı. 6 ile giremez.",
+    "dice": [
+     6,
+     3
+    ],
+    "mark": [
+     18
+    ]
+   },
+   {
+    "text": "3 ile girdiği hane boş. Önce 3 ile girer, sonra 6 yı oynar.",
+    "dice": [
+     6,
+     3
+    ],
+    "player": "black",
+    "moves": [
+     [
+      "bar",
+      21
+     ],
+     [
+      12,
+      6
+     ]
+    ]
+   },
+   {
+    "text": "İki zarın hanesi de kapalıysa sıran yanar."
+   }
+  ]
+ },
+ {
+  "id": "5-toplama",
+  "title": "5. Toplama ve mars",
+  "summary": "15 pulun tamamı evine gelince toplamaya başlarsın. Rakip hiç toplayamadıysa mars olur.",
+  "scenes": [
+   {
+    "text": "15 pulun hepsi evindeyse toplamaya başlayabilirsin. Geldi: 6 ve 2.",
+    "white": {
+     "18": 3,
+     "19": 3,
+     "20": 3,
+     "21": 2,
+     "22": 2,
+     "23": 2
+    },
+    "black": {
+     "5": 5,
+     "4": 5,
+     "3": 5
+    },
+    "dice": [
+     6,
+     2
+    ]
+   },
+   {
+    "text": "6 ile en gerideki pul, 2 ile de 2 hane uzaktaki pul toplanır.",
+    "dice": [
+     6,
+     2
+    ],
+    "moves": [
+     [
+      18,
+      "off"
+     ],
+     [
+      22,
+      "off"
+     ]
+    ]
+   },
+   {
+    "text": "Zar, en gerideki puldan büyükse yine en gerideki pulu toplayabilirsin."
+   },
+   {
+    "text": "Sen bitirdiğinde rakip hiç pul toplayamadıysa \"mars\": 2 puan. Normal galibiyet 1 puan."
+   },
+   {
+    "text": "Hazırsın! Arkadaşına linki gönder ya da bilgisayara karşı dene."
+   }
+  ]
+ }
+]

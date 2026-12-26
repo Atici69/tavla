@@ -17,6 +17,10 @@ Cloudflare panelinde Workers & Pages > Create > Import a repository ile bu depoy
 Build command: `npm run build` · Deploy command: `npx wrangler deploy`
 Sonra Worker ayarlarından alan adını bağlayın.
 
+## Ders videoları
+`scripts/lessons.json` dosyasındaki metin ve hamlelerden `python3 scripts/make_lessons.py` ile üretilir (Pillow ve ffmpeg gerekir).
+`npm test`, videolardaki her hamlenin kurala uyduğunu kontrol eder.
+
 ## Maç sayacı
 `/admin.html` son 30 günün kurulan masa, başlayan ve biten maç sayılarını gösterir (rövanşlar dahil, bilgisayara karşı oyunlar hariç).
 Parolayı Cloudflare'de Worker > Settings > Variables and Secrets bölümünden `ADMIN_KEY` adlı **Secret** olarak ekleyin

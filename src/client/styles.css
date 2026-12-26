@@ -53,3 +53,6 @@ input{width:min(100%,280px);text-align:center}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
 @keyframes fall{to{transform:translateY(260px) rotate(400deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.lesson{display:flex;flex-direction:column;gap:10px}.lesson h3{margin:0;color:var(--accent)}
+.lesson video{width:100%;aspect-ratio:1;border-radius:12px;background:#fff0cf}
+.lesson summary{cursor:pointer;color:var(--accent);font-weight:600}.lesson ul{padding-left:18px;line-height:1.5}

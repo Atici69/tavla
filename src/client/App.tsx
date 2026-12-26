@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import AdSlot from './AdSlot'
+import Learn from './Learn'
 import Online from './Online'
 import Solo from './Solo'
 import { load, roomCode, save } from './storage'
 
 const codeFromUrl = () => new URLSearchParams(location.search).get('oda')?.toUpperCase().match(/^[A-Z2-9]{6}$/)?.[0] ?? ''
 
-type Screen = { kind: 'home' } | { kind: 'solo' } | { kind: 'online'; code: string; create: boolean }
+type Screen = { kind: 'home' } | { kind: 'solo' } | { kind: 'learn' } | { kind: 'online'; code: string; create: boolean }
 
 export default function App() {
   const [name, setName] = useState(() => load('tavla-name'))
@@ -24,6 +25,7 @@ export default function App() {
     <div className="app">
       <button className="logo" onClick={home}>⚄ TAVLA</button>
       {screen.kind === 'solo' && <Solo onExit={home} />}
+      {screen.kind === 'learn' && <Learn onExit={home} />}
       {screen.kind === 'online' && <Online code={screen.code} create={screen.create} name={name || 'Oyuncu'} onExit={home} />}
       {screen.kind === 'home' && (
         <main className="stack-page">
@@ -38,6 +40,7 @@ export default function App() {
                   <button className="ghost" onClick={() => setScreen({ kind: 'solo' })}>Bilgisayara karşı oyna</button>
                 </>}
           </section>
+          <button className="ghost" onClick={() => setScreen({ kind: 'learn' })}>🎬 Tavla bilmiyorum, öğret</button>
           <AdSlot place="lobi" />
           <footer>Gerçek parayla bahis yoktur. · <a href="/gizlilik.html">Gizlilik</a></footer>
         </main>
