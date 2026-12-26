@@ -3,6 +3,7 @@
 Davet linkiyle veya rastgele rakiplerle iki kişilik online tavla. Üyelik ve indirme yok. Bilgisayara karşı oynama da var.
 
 - Zar sunucuda atılır, her hamle sunucuda doğrulanır.
+- Taşlar tıklanarak ya da basılı tutup sürüklenerek oynanır (telefon ve bilgisayar).
 - Bağlantı kopunca aynı linkle aynı koltuğa dönülür.
 - Açılış zarı, mars / katmerli mars, rövanş, skor, pes etme.
 - Katlama küpü (×2'den ×64'e, kabul / red).

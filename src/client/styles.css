@@ -32,6 +32,13 @@ input{width:min(100%,280px);text-align:center}
 .point.light{--tri:#ffedbd}.point.dark{--tri:#e8603c}
 .point.target{background:#ffe27a55;box-shadow:inset 0 0 0 2px #ffe27a;border-radius:6px}
 .point.selected .checker:last-child,.point.movable .checker:last-child{outline:3px solid #ffe27a;outline-offset:-1px}
+.point.movable,.bar .checker.pulse{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.point.dragging .checker:last-child{opacity:.3}
+.point.drag-over{background:#ffe27a99;box-shadow:inset 0 0 0 2px #fff;border-radius:6px}
+.tray.drag-over{background:#ffe27a66;border-radius:12px;box-shadow:inset 0 0 0 2px #f2a81d}
+.drag-ghost{position:fixed;z-index:99;width:40px;height:40px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(1.08);box-shadow:0 8px 16px #0009,inset 0 0 0 3px #0002;opacity:.95}
+.drag-ghost.white{background:radial-gradient(circle at 35% 30%,#fff,#e8d6b0 60%,#b8985f)}
+.drag-ghost.black{background:radial-gradient(circle at 35% 30%,#777,#222 55%,#000);border:1px solid #c9922f}
 .stack{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;z-index:1}
 .point.bottom .stack{flex-direction:column-reverse}
 .checker{display:flex;align-items:center;justify-content:center;width:88%;max-width:40px;max-height:20%;aspect-ratio:1;border-radius:50%;font:800 12px system-ui;font-style:normal;flex:0 1 auto;box-shadow:0 2px 4px #0009,inset 0 0 0 3px #0002}
