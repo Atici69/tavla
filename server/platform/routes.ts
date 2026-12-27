@@ -4,6 +4,8 @@ import { lookupPresence, pingPresence, PLACES, type Place, type PresenceEnv } fr
 import {
   acceptFriend, acceptInvite, block, blockedBy, friendsOf, inviteCodeOf, inviteToTable, markSeen, notificationsOf, removeFriend, report, requestFriend, SocialError, unblock,
 } from './social'
+import { claimQuest, createTournament, joinTournament, league, leaveTournament, levelInfo, listTournaments, questsOf, tournamentGames, viewTournament } from './competition'
+import type { Period } from '../../src/site/competition'
 
 export interface PlatformEnv extends PresenceEnv { DB?: D1Database }
 
@@ -21,7 +23,7 @@ const json = (data: unknown, status = 200, cookies: string[] = []) => {
 
 /** Oyuncunun kendi görünümü: profil + oyunların kullandığı anahtarlar (yalnızca sahibine verilir). */
 async function selfView(db: D1Database, player: PlayerRow) {
-  return { ...(await profileOf(db, player.id)), tokens: { okey: player.okey_token, tavla: player.tavla_token } }
+  return { ...(await profileOf(db, player.id)), ...(await levelInfo(db, player.id)), tokens: { okey: player.okey_token, tavla: player.tavla_token } }
 }
 
 /** Adı temizler: boşluklar toplanır, 16 karakterle sınırlanır, kaba sözcük kabul edilmez. */
@@ -69,6 +71,20 @@ export async function platformFetch(request: Request, env: PlatformEnv): Promise
     if (raw) await endSession(db, raw)
     return json({ ok: true }, 200, [sessionCookie('', 0)])
   }
+  // Herkese açık: lig tabloları ve turnuvalar.
+  if (path === 'lig' && request.method === 'GET') {
+    const game = url.searchParams.get('oyun') ?? 'hepsi'
+    const period = (['gun', 'hafta', 'ay'] as Period[]).find((p) => p === url.searchParams.get('donem')) ?? 'hafta'
+    return json({ game, period, rows: await league(db, /^[a-z0-9]{1,10}$/.test(game) ? game : 'hepsi', period) })
+  }
+  if (path === 'turnuvalar' && request.method === 'GET') {
+    const game = url.searchParams.get('oyun') ?? ''
+    return json({ games: tournamentGames(), list: await listTournaments(db, tournamentGames().includes(game) ? game : undefined) })
+  }
+  const tview = path.match(/^turnuva\/(t_[0-9a-f]{16})$/)
+  if (tview && request.method === 'GET') {
+    try { return json(await viewTournament(db, tview[1])) } catch (error) { if (error instanceof SocialError) return json({ error: error.message }, 404); throw error }
+  }
   if (me) {
     try {
       const social = await socialRoutes(path, request, db, env, me)
@@ -86,7 +102,7 @@ export async function platformFetch(request: Request, env: PlatformEnv): Promise
   return json({ error: 'Bilinmeyen istek' }, 404)
 }
 
-const SOCIAL_PATHS = ['bilet', 'arkadaslar', 'davet', 'masa-daveti', 'bildirimler', 'engel', 'sikayet', 'durum']
+const SOCIAL_PATHS = ['turnuva', 'gorevler', 'bilet', 'arkadaslar', 'davet', 'masa-daveti', 'bildirimler', 'engel', 'sikayet', 'durum']
 
 async function body<T>(request: Request): Promise<Partial<T>> {
   return request.json<Partial<T>>().catch(() => ({}))
@@ -131,6 +147,21 @@ async function socialRoutes(path: string, request: Request, db: D1Database, env:
     return json({ ok: true })
   }
   if (path === 'bilet' && post) return json({ bilet: await issueTicket(db, me.id) })
+  if (path === 'turnuvalar' && post) {
+    const b = await body<{ game: string; size: number; name: string }>(request)
+    return json({ id: await createTournament(db, me, String(b.game ?? ''), Number(b.size), b.name) })
+  }
+  const tact = path.match(/^turnuva\/(t_[0-9a-f]{16})\/(katil|ayril)$/)
+  if (tact && post) {
+    if (tact[2] === 'katil') await joinTournament(db, me, tact[1])
+    else await leaveTournament(db, me.id, tact[1])
+    return json(await viewTournament(db, tact[1]))
+  }
+  if (path === 'gorevler' && request.method === 'GET') return json({ quests: await questsOf(db, me.id), ...(await levelInfo(db, me.id)) })
+  if (path === 'gorevler/al' && post) {
+    const info = await claimQuest(db, me.id, String((await body<{ id: string }>(request)).id ?? ''))
+    return json({ quests: await questsOf(db, me.id), ...info })
+  }
   if (path === 'durum' && post) {
     const place = String((await body<{ place: string }>(request)).place ?? 'merkez')
     await pingPresence(env, me.id, ((PLACES as readonly string[]).includes(place) ? place : 'merkez') as Place)

@@ -8,6 +8,7 @@ export interface PlatformProfile {
   badges: { badge: string; at: number }[]
   recent: { id: string; game: string; outcome: 'win' | 'loss' | 'draw'; score: number; at: number }[]
   tokens?: { okey: string | null; tavla: string | null }
+  xp?: number; level?: number
 }
 export const AVATARS = ['🦁', '🐺', '🦊', '🐻', '🐯', '🦅', '🐬', '🐢', '🦉', '🐎', '🌙', '⭐', '🔥', '🍀', '🎲', '♟️']
 

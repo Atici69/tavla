@@ -37,6 +37,10 @@ export const tr = {
   'rozet.10-galibiyet': '10 galibiyet',
   'rozet.100-galibiyet': '100 galibiyet',
   'rozet.50-el': '50 el',
+  'rozet.turnuva-sampiyonu': 'Turnuva şampiyonu',
+  'rozet.seviye': '{n}. seviye',
+  'profil.seviye': '{n}. seviye',
+  'profil.xp': '{xp} / {next} deneyim',
 } as const
 
 export type MessageKey = keyof typeof tr
