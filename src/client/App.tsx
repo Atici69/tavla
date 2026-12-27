@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import SiteBar from '../site/SiteBar'
+import RewardsPanel from '../site/RewardsPanel'
+import WeeklyBoard from '../site/WeeklyBoard'
+import Snow from '../site/Snow'
+import { useProfile } from '../site/profile'
 import AdSlot from './AdSlot'
 import Learn from './Learn'
 import Online from './Online'
@@ -15,6 +20,7 @@ type Screen = { kind: 'home' } | { kind: 'salons' } | { kind: 'solo' } | { kind:
 interface Row { name: string; wins: number; losses: number; points: number; rating: number }
 
 export default function App() {
+  const api = useProfile()
   const [name, setName] = useState(() => load('tavla-name'))
   const [invite, setInvite] = useState(codeFromUrl)
   const [profile, setProfile] = useState<Row | null>(null)
@@ -52,7 +58,8 @@ export default function App() {
 
   return (
     <div className="app">
-      <nav className="topnav"><a className="back" href="/">‹ Oyunlar</a><button className="logo" onClick={home}>⚄ TAVLA</button></nav>
+      <Snow />
+      <SiteBar page="tavla" chips={api.profile?.chips} />
       {screen.kind === 'solo' && <Solo onExit={home} />}
       {screen.kind === 'salons' && (
         <main className="stack-page">
@@ -105,6 +112,8 @@ export default function App() {
               </div>
             </section>
           )}
+          <section className="panel"><h3 className="center-text">Ödüllerin</h3><RewardsPanel api={api} /></section>
+          <WeeklyBoard />
           {notify === 'default' && (
             <button className="ghost" onClick={askNotify}>🔔 Sıra sende bildirimini aç</button>
           )}

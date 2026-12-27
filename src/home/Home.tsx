@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import AdSlot from '../client/AdSlot'
-import AccountButton from '../site/AccountButton'
+import SiteBar from '../site/SiteBar'
+import RewardsPanel from '../site/RewardsPanel'
+import WeeklyBoard from '../site/WeeklyBoard'
+import Snow from '../site/Snow'
+import { useProfile } from '../site/profile'
+import { newYearState } from '../site/rewards'
 import { DEFAULT_CONTENT, youtubeId, type SiteContent, type Video } from '../site/content'
 
 const GAMES = [
@@ -144,21 +149,24 @@ export default function Home() {
     return giris === 'hata' ? 'Giriş tamamlanamadı, tekrar dener misin?' : giris === 'kapali' ? 'Bu giriş yolu henüz açılmadı.' : ''
   })
 
+  const api = useProfile()
+
   return (
     <div className="home">
       <div className="orbs" aria-hidden="true"><i /><i /><i /><i /></div>
-      <header className="bar">
-        <a className="brand" href="/"><span className="mark">U</span>{content.brand}</a>
-        <nav>
-          <a href="/okey/?oyun=okey">Okey</a><a href="/okey/?oyun=101">101</a><a href="/tavla/">Tavla</a>
-          <AccountButton />
-        </nav>
-      </header>
-      <Ticker lines={content.ticker} />
+      <Snow />
+      <SiteBar page="home" chips={api.profile?.chips} />
+      <Ticker lines={newYearState(Date.now()).theme ? ['🎄 Yılbaşı hediyesi: 31 Aralık ve 1 Ocak’ta giren herkese +2027 çip', ...content.ticker] : content.ticker} />
       {notice && <div className="notice" role="status">{notice}<button onClick={() => { setNotice(''); history.replaceState(null, '', '/') }}>✕</button></div>}
       <main>
+        <a className="hemen" href="/okey/?oyun=okey&hemen=1"><b>▶ Hemen oyna</b><small>Seni uygun bir okey masasına oturtalım</small></a>
         <Hero content={content} />
+        <section className="blok">
+          <h2>Ödüllerin</h2>
+          <RewardsPanel api={api} />
+        </section>
         <Games />
+        <section className="blok"><WeeklyBoard /></section>
         <Shots content={content} />
         <Videos content={content} />
         <AdSlot place="lobi" />

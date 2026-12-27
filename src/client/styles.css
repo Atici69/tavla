@@ -114,3 +114,4 @@ input{width:min(100%,280px);text-align:center}
 .sure-odulu{position:relative;display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#3b2a0c,#5a3d0e);border:1px solid #f0d18366;color:#ffe7a8;font-size:13px;font-weight:700;white-space:nowrap}
 .sure-odulu b{color:#ffd45c}
 .odul-bildirim{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:80;background:#ffd45c;color:#3b2a0c;font-style:normal;font-weight:800;padding:8px 14px;border-radius:12px;box-shadow:0 8px 24px #0006}
+html,body{overscroll-behavior-y:none}

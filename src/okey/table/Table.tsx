@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import PlayTimer from './PlayTimer'
 import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/chat'
-import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, validMelds, type Slots } from '../shared/arrange'
+import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, placeAt, validMelds, type Slots } from '../shared/arrange'
 import { evaluateMeld101, isPair101 } from '../games/101/engine'
 import type { Tile } from '../games/okey/types'
 import type { Kind } from '../shared/match'
@@ -30,6 +30,12 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   const [text, setText] = useState('')
   const [muted, setMuted] = useState<number[]>([])
   const press = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null)
+  // Ortadan ya da yandan çekilen taş: hangi yığından, istenirse hangi yuvaya.
+  const pilePress = useRef<{ pile: 'wall' | 'discard'; x: number; y: number; moved: boolean } | null>(null)
+  const [pileDrag, setPileDrag] = useState<{ pile: 'wall' | 'discard'; x: number; y: number } | null>(null)
+  const pendingSlot = useRef<number | null>(null)
+  const prevHand = useRef<string[]>([])
+  const [fresh, setFresh] = useState<string | null>(null)
 
   useEffect(() => {
     const onResize = () => setCols(window.innerWidth < 700 ? 13 : 16)
@@ -39,8 +45,23 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
 
   const handKey = view?.hand.map((t) => t.id).join() ?? ''
   useEffect(() => {
-    if (view) setSlots((current) => syncSlots(current, view.hand, cols))
-    setSelected(null)
+    if (!view) return
+    const ids = view.hand.map((t) => t.id)
+    const added = ids.filter((id) => !prevHand.current.includes(id))
+    // Tek taş geldiyse (çekme), görünür olsun: vurgula ve seç; yığından yuvaya sürüklendiyse oraya koy.
+    const drawn = prevHand.current.length > 0 && added.length === 1 && ids.length === prevHand.current.length + 1 ? added[0] : null
+    prevHand.current = ids
+    setSlots((current) => {
+      const synced = syncSlots(current, view.hand, cols)
+      const target = pendingSlot.current
+      pendingSlot.current = null
+      return drawn && target !== null ? placeAt(synced, drawn, target) : synced
+    })
+    setSelected(drawn)
+    setFresh(drawn)
+    if (!drawn) return
+    const timer = window.setTimeout(() => setFresh(null), 2500)
+    return () => window.clearTimeout(timer)
   }, [handKey, cols])
 
   const lastChat = chat[chat.length - 1]?.at ?? 0
@@ -76,23 +97,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   const pairs = is101 ? groups.filter((g) => g.length === 2 && isPair101(g, view.okey)) : []
   const rel = (offset: number) => (view.seat + offset) % 4
 
-  const moveTo = (id: string, slot: number) => setSlots((current) => {
-    const from = current.indexOf(id)
-    if (from < 0 || from === slot) return current
-    const result = [...current]
-    if (result[slot] === null) { result[slot] = id; result[from] = null; return result }
-    // Dolu yuvaya bırakınca taşları en yakın boşluğa doğru kaydır.
-    result[from] = null
-    let free = slot
-    for (let d = 0; d < result.length; d += 1) {
-      if (result[slot + d] === null) { free = slot + d; break }
-      if (result[slot - d] === null) { free = slot - d; break }
-    }
-    const step = free > slot ? -1 : 1
-    for (let i = free; i !== slot; i += step) result[i] = result[i + step]
-    result[slot] = id
-    return result
-  })
+  const moveTo = (id: string, slot: number) => setSlots((current) => placeAt(current, id, slot))
 
   const discard = (tileId: string) => {
     if (!myTurn || !view.hasDrawn) return
@@ -129,6 +134,37 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
     else setSelected(selected === p.id ? null : p.id)
   }
 
+  const draw = (pile: 'wall' | 'discard') => send({ type: pile === 'wall' ? 'drawWall' : 'drawDiscard' })
+  const pileHandlers = (pile: 'wall' | 'discard', enabled: boolean) => ({
+    onPointerDown: (event: ReactPointerEvent) => {
+      if (!enabled) return
+      event.currentTarget.setPointerCapture(event.pointerId)
+      pilePress.current = { pile, x: event.clientX, y: event.clientY, moved: false }
+    },
+    onPointerMove: (event: ReactPointerEvent) => {
+      const p = pilePress.current
+      if (!p) return
+      if (!p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) < 8) return
+      p.moved = true
+      setPileDrag({ pile, x: event.clientX, y: event.clientY })
+    },
+    onPointerUp: (event: ReactPointerEvent) => {
+      const p = pilePress.current
+      pilePress.current = null
+      setPileDrag(null)
+      if (!p) return
+      if (p.moved) {
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-drop]')?.dataset.drop
+        if (!target?.startsWith('slot:')) return
+        pendingSlot.current = Number(target.split(':')[1])
+      }
+      draw(pile)
+    },
+    onPointerCancel: () => { pilePress.current = null; setPileDrag(null) },
+    // Klavyeyle (Enter/Boşluk) basınca da çeker.
+    onClick: (event: React.MouseEvent) => { if (event.detail === 0 && enabled) draw(pile) },
+  })
+
   const arrange = (pairMode: boolean) => {
     const result = pairMode ? arrangePairs(view.hand, view.okey) : arrangeSeries(view.hand, view.okey, !is101, is101)
     setSlots(layout(result.groups, result.rest, cols))
@@ -136,9 +172,9 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   }
 
   const hint = view.finished ? '' : !myTurn ? `${names[view.turn]} oynuyor…`
-    : !view.hasDrawn ? 'Ortadan taş çek ya da atılan taşı al.'
+    : !view.hasDrawn ? (view.canTake ? 'Ortadan ÇEK ya da soldaki taşı AL: dokun ya da ıstakada istediğin yere sürükle.' : 'Ortadan ÇEK: dokun ya da ıstakada istediğin yere sürükle.')
       : view.mustUse ? 'Aldığın taşı kullan (aç / işle) ya da geri bırak.'
-        : 'Atacağın taşı sürükleyip sağ alttaki BURAYA AT alanına bırak.'
+        : fresh ? 'Yeni taş yeşil çerçeveli. İstediğin yere dokunarak taşı, sonra atacağını BURAYA AT alanına bırak.' : 'Atacağın taşı sürükleyip sağ alttaki BURAYA AT alanına bırak.'
 
   const Rakip = ({ seat, place }: { seat: number; place: string }) => (
     <div className={`rakip ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
@@ -158,8 +194,8 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
         onClick={() => { if (selected) discard(selected) }}>{face}<small>{myTurn && view.hasDrawn ? 'BURAYA AT' : 'ATTIĞIN'}</small></button>
     }
     if (takeFrom) {
-      return <button className={`atik ${area}${view.canTake ? ' hedef' : ''}`} disabled={!view.canTake}
-        onClick={() => send({ type: 'drawDiscard' })}>{face}<small>{view.canTake ? 'AL' : names[seat]}</small></button>
+      return <button className={`atik al ${area}${view.canTake ? ' hedef' : ''}`} disabled={!view.canTake}
+        {...pileHandlers('discard', view.canTake)}>{face}<small>{view.canTake ? 'AL' : names[seat]}</small></button>
     }
     return <div className={`atik ${area}`}>{face}<small>{names[seat]}</small></div>
   }
@@ -203,7 +239,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
             {view.pairs.map((p, i) => <div className="per cift" key={i}>{p.tiles.map((t) => <Face key={t.id} tile={t} okey={view.okey} small />)}</div>)}
           </div>}
           <div className="yigin">
-            <button onClick={() => send({ type: 'drawWall' })} disabled={!myTurn || view.hasDrawn}><span className="kapali">{view.wall}</span><small>ÇEK</small></button>
+            <button className={`cek${myTurn && !view.hasDrawn ? ' hedef' : ''}`} disabled={!myTurn || view.hasDrawn} {...pileHandlers('wall', myTurn && !view.hasDrawn)}><span className="kapali">{view.wall}</span><small>ÇEK</small></button>
             <div><Face tile={view.indicator} okey={view.okey} /><small>GÖSTERGE</small></div>
             {view.finishTile && <div className="biten"><Face tile={view.finishTile} okey={view.okey} /><small>BİTEN TAŞ</small></div>}
           </div>
@@ -235,7 +271,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
           const tile = id ? byId.get(id) : undefined
           return (
             <div key={i} className="yuva" data-drop={`slot:${i}`} onClick={() => { if (!tile && selected) { moveTo(selected, i); setSelected(null) } }}>
-              {tile && <div className={`tut${selected === id ? ' secili' : ''}${drag?.id === id ? ' suruklenen' : ''}`}
+              {tile && <div className={`tut${selected === id ? ' secili' : ''}${drag?.id === id ? ' suruklenen' : ''}${fresh === id ? ' yeni' : ''}`}
                 onPointerDown={(e) => down(e, tile.id)} onPointerMove={move} onPointerUp={up}
                 onPointerCancel={() => { press.current = null; setDrag(null) }}>
                 <Face tile={tile} okey={view.okey} />
@@ -246,6 +282,9 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
       </div>
 
       {drag && byId.get(drag.id) && <div className="hayalet" style={{ left: drag.x, top: drag.y }}><Face tile={byId.get(drag.id)!} okey={view.okey} /></div>}
+      {pileDrag && <div className="hayalet" style={{ left: pileDrag.x, top: pileDrag.y }}>
+        {pileDrag.pile === 'discard' && view.thrown[rel(3)] ? <Face tile={view.thrown[rel(3)]!} okey={view.okey} /> : <span className="kapali" />}
+      </div>}
 
       {online && chatOpen && <aside className="sohbet">
         <div className="sohbet-bas"><b>Masa sohbeti</b><button onClick={() => setChatOpen(false)}>✕</button></div>

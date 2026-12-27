@@ -22,13 +22,15 @@ export default function SalonBrowser({ game, onSit, dark }: { game: SalonGame; o
   }, [game])
 
   const current = views.find((v) => v.salon.id === active) ?? views[0]
+  // Okey ve 101'de boş koltukta bilgisayar oynar; bunu açıkça gösteririz.
+  const bots = game !== 'tavla'
   return (
     <div className={`salonlar${dark ? ' koyu' : ''}`}>
       <div className="salon-sekme" role="tablist">
         {views.map((v) => (
           <button key={v.salon.id} role="tab" aria-selected={v.salon.id === current.salon.id} className={v.salon.id === current.salon.id ? 'secili' : ''} onClick={() => setActive(v.salon.id)}>
             <b>{v.salon.name}</b>
-            <small>{v.salon.stake ? `🪙 ${v.salon.stake}` : v.salon.note} · {v.players} oyuncu</small>
+            <small>{v.salon.stake ? `🪙 ${v.salon.stake}` : v.salon.note} · {v.players ? `${v.players} oyuncu` : 'masalar hazır'}</small>
           </button>
         ))}
       </div>
@@ -38,11 +40,11 @@ export default function SalonBrowser({ game, onSit, dark }: { game: SalonGame; o
           const full = t.players.length >= t.seats
           return (
             <div key={t.code} className={`salon-masa${t.players.length ? ' dolu' : ''}`}>
-              <div className="masa-bas"><b>Masa {i + 1}</b><small>{t.players.length ? (t.playing ? 'Oyunda' : 'Bekliyor') : 'Boş'}</small></div>
+              <div className="masa-bas"><b>Masa {i + 1}</b><small>{t.players.length ? (t.playing ? 'Oyunda' : 'Bekliyor') : bots ? 'Hazır' : 'Rakip bekliyor'}</small></div>
               <ul className={`koltuklar k${t.seats}`}>
-                {Array.from({ length: t.seats }, (_, s) => <li key={s} className={t.players[s] ? 'oturan' : ''}>{t.players[s] ?? 'Boş koltuk'}</li>)}
+                {Array.from({ length: t.seats }, (_, s) => <li key={s} className={t.players[s] ? 'oturan' : ''}>{t.players[s] ?? (bots ? '🤖 Bilgisayar' : 'Boş koltuk')}</li>)}
               </ul>
-              <button disabled={full} onClick={() => onSit(t.code, current.salon)}>{full ? 'Dolu' : t.players.length ? 'Masaya otur' : 'Masayı aç'}</button>
+              <button disabled={full} onClick={() => onSit(t.code, current.salon)}>{full ? 'Dolu' : t.players.length ? 'Masaya otur' : bots ? 'Otur, başla' : 'Masayı aç'}</button>
             </div>
           )
         })}

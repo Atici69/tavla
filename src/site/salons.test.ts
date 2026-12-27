@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SALONS, cleanReport, salonOfTable, salonView, salonsFor } from './salons'
+import { SALONS, cleanReport, quickPick, salonOfTable, salonView, salonsFor } from './salons'
 
 describe('salonlar', () => {
   it('masa kodları iki oyunun biçimine de uyar ve tekildir', () => {
@@ -30,5 +30,22 @@ describe('salonlar', () => {
     expect(r?.players[0].length).toBeLessThanOrEqual(20)
     expect(r?.seats).toBe(2)
     expect(r?.playing).toBe(true)
+  })
+})
+
+describe('hemen oyna', () => {
+  const views = salonsFor('okey').map((s) => salonView(s, []))
+  it('kimse yoksa en ucuz salonun ilk masası', () => {
+    expect(quickPick(views, 5000)?.code).toBe(views[0].tables[0].code)
+  })
+  it('oyuncu bekleyen masayı tercih eder', () => {
+    const code = views[1].tables[3].code
+    const withPlayer = salonsFor('okey').map((s) => salonView(s, [{ game: 'okey', code, players: ['Ayşe'], seats: 4, playing: true, at: 1 }]))
+    expect(quickPick(withPlayer, 5000)?.code).toBe(code)
+  })
+  it('çipi yetmeyen salona göndermez', () => {
+    const code = views[2].tables[0].code
+    const withPlayer = salonsFor('okey').map((s) => salonView(s, [{ game: 'okey', code, players: ['Ayşe'], seats: 4, playing: true, at: 1 }]))
+    expect(quickPick(withPlayer, 600)?.salon.stake).toBe(100)
   })
 })

@@ -53,3 +53,19 @@ export function cleanReport(raw: unknown): TableInfo | null {
   const players = (Array.isArray(data.players) ? data.players : []).slice(0, 4).map((n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Oyuncu')
   return { game, code, players, seats: seatsOf(game), playing: Boolean(data.playing), at: Date.now() }
 }
+
+/**
+ * "Hemen oyna": çipin yettiği en yüksek salonda, içinde oyuncu olan ama boş koltuğu kalan masa;
+ * yoksa aynı salondaki ilk boş masa.
+ */
+export function quickPick(views: ReturnType<typeof salonView>[], chips: number): { code: string; salon: Salon } | null {
+  const affordable = views.filter((v) => v.salon.stake <= chips)
+  const order = [...(affordable.length ? affordable : views.slice(0, 1))].sort((a, b) => a.salon.stake - b.salon.stake)
+  for (const v of order) {
+    const waiting = v.tables.find((t) => t.players.length > 0 && t.players.length < t.seats)
+    if (waiting) return { code: waiting.code, salon: v.salon }
+  }
+  const first = order[0]
+  const empty = first?.tables.find((t) => t.players.length === 0)
+  return empty ? { code: empty.code, salon: first.salon } : null
+}

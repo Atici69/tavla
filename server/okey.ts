@@ -3,7 +3,8 @@ import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, ty
 
 import { reportTable, type SalonEnv } from './salons'
 import { cleanChat } from '../src/site/chat'
-import { addPlay, MAX_GAP_MS, type PlayState } from '../src/site/playtime'
+import { addPlay, istanbulDay, MAX_GAP_MS, type PlayState } from '../src/site/playtime'
+import { bonusFor, freshDaily, levelOf, levelReward, NEW_YEAR, newYearState, QUESTS, settleQuests, spinIndex, weekOf, WHEEL, XP_HAND, XP_WIN, xpForLevel, yesterdayOf } from '../src/site/rewards'
 
 export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace }
 type Env = OkeyEnv
@@ -29,43 +30,104 @@ export async function okeyFetch(request: Request, env: Env): Promise<Response | 
 export class OkeyProfiles {
   constructor(private state: DurableObjectState) {}
 
+  /** Haftalık sıralamaya puan ekler: oynanan el 1, kazanılan el 3 puan. */
+  private async addWeek(token: string, name: string, points: number) {
+    const key = `w:${weekOf(Date.now())}:${token}`
+    const row = (await this.state.storage.get<{ name: string; points: number }>(key)) ?? { name, points: 0 }
+    row.name = name
+    row.points += points
+    await this.state.storage.put(key, row)
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/api/leaderboard') {
       const all = await this.state.storage.list<Profile>({ prefix: 'p:' })
-      return json([...all.values()].sort((a, b) => b.chips - a.chips).slice(0, 10))
+      return json([...all.values()].sort((a, b) => b.chips - a.chips).slice(0, 10).map((p) => ({ name: p.name, chips: p.chips })))
+    }
+    if (url.pathname === '/api/haftalik') {
+      const week = weekOf(Date.now())
+      const rows = await this.state.storage.list<{ name: string; points: number }>({ prefix: `w:${week}:` })
+      return json({ week, top: [...rows.values()].sort((a, b) => b.points - a.points).slice(0, 10) })
     }
     const body = request.method === 'POST' ? await request.json<Record<string, unknown>>() : {}
     const token = String(body.token ?? url.searchParams.get('token') ?? '')
     if (!TOKEN.test(token)) return json({ error: 'Geçersiz oyuncu anahtarı.' }, 400)
     const key = `p:${token}`
-    const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
+    const now = Date.now()
+    const today = istanbulDay(now)
     const profile = (await this.state.storage.get<Profile>(key)) ?? { name: 'Oyuncu', chips: START_CHIPS, wins: 0, played: 0, bonusDay: '' }
     if (body.name !== undefined) profile.name = cleanName(body.name)
+    profile.daily = freshDaily(today, profile.daily)
+    profile.xp ??= profile.played * XP_HAND + profile.wins * XP_WIN
+    profile.level ??= levelOf(profile.xp)
+    let award = 0
+    let prize: number | null = null
+    let week = 0
+
     if (url.pathname === '/api/bonus' && profile.bonusDay !== today) {
-      profile.chips += DAILY_BONUS
+      profile.streak = profile.bonusDay === yesterdayOf(today) ? (profile.streak ?? 0) + 1 : 1
+      profile.chips += bonusFor(profile.streak)
       profile.bonusDay = today
     }
-    // Aşağıdaki iki yol yalnızca masa nesnesinden çağrılır; Worker dışarıdan yönlendirmez.
+    if (url.pathname === '/api/cark' && profile.wheelDay !== today) {
+      const index = spinIndex(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)
+      prize = index
+      profile.chips += WHEEL[index].chips
+      profile.wheelDay = today
+    }
+    if (url.pathname === '/api/hediye') {
+      const ny = newYearState(now)
+      profile.gifts ??= []
+      if (ny.giftOpen && !profile.gifts.includes(NEW_YEAR.id)) { profile.gifts.push(NEW_YEAR.id); profile.chips += NEW_YEAR.chips }
+    }
+    // Aşağıdaki yollar yalnızca masa nesnelerinden çağrılır; Worker dışarıdan yönlendirmez.
     if (url.pathname === '/internal/charge') {
       const stake = Number(body.stake)
       if (profile.chips < stake) return json({ error: 'Çipin yetmiyor. Günlük bonusunu al.' }, 402)
       profile.chips -= stake
       profile.played += 1
+      profile.daily.hands += 1
+      profile.xp += XP_HAND
+      week += 1
     }
-    let award = 0
     if (url.pathname === '/internal/play') {
-      const result = addPlay(profile.play, Date.now(), Number(body.ms))
+      const result = addPlay(profile.play, now, Number(body.ms))
       profile.play = result.play
       award = result.award
       profile.chips += award
     }
     if (url.pathname === '/internal/pay') {
       profile.chips += Number(body.amount)
-      if (body.win) profile.wins += 1
+      if (body.win) { profile.wins += 1; profile.daily.wins += 1; profile.xp += XP_WIN; week += 3 }
     }
+    if (url.pathname === '/internal/result') {
+      // Tavla: el sonucu (çip bahsi yok).
+      profile.played += 1
+      profile.daily.hands += 1
+      profile.xp += XP_HAND
+      week += 1
+      if (body.win) { profile.wins += 1; profile.daily.wins += 1; profile.xp += XP_WIN; week += 3 }
+    }
+    const playMin = profile.play?.day === today ? Math.floor(profile.play.ms / 60_000) : 0
+    profile.chips += settleQuests(profile.daily, playMin)
+    while (levelOf(profile.xp) > profile.level) { profile.level += 1; profile.chips += levelReward(profile.level) }
     await this.state.storage.put(key, profile)
-    return json({ ...profile, bonusReady: profile.bonusDay !== today, award })
+    if (week) await this.addWeek(token, profile.name, week)
+
+    const ny = newYearState(now)
+    const streakNext = profile.bonusDay === yesterdayOf(today) ? (profile.streak ?? 0) + 1 : 1
+    return json({
+      ...profile,
+      bonusReady: profile.bonusDay !== today,
+      bonusNext: bonusFor(profile.bonusDay === today ? (profile.streak ?? 1) + 1 : streakNext),
+      wheelReady: profile.wheelDay !== today,
+      prize,
+      quests: QUESTS.map((q) => ({ id: q.id, title: q.title, goal: q.goal, reward: q.reward, progress: Math.min(q.of(profile.daily!, playMin), q.goal), done: profile.daily!.done.includes(q.id) })),
+      levelFrom: xpForLevel(profile.level), levelTo: xpForLevel(profile.level + 1),
+      newYear: { theme: ny.theme, giftOpen: ny.giftOpen, claimed: (profile.gifts ?? []).includes(NEW_YEAR.id), chips: NEW_YEAR.chips },
+      award,
+    })
   }
 }
 

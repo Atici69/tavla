@@ -119,3 +119,21 @@ export function rackGroups(slots: Slots, hand: Tile[], cols: number): Tile[][] {
 
 export const validMelds = (groups: Tile[][], okey: Tile) =>
   groups.filter((g) => g.length >= 3 && evaluateMeld101(g, okey, okey).valid)
+
+/** Taşı istenen yuvaya koyar; yuva doluysa taşları en yakın boşluğa doğru kaydırır. */
+export function placeAt(slots: Slots, id: string, slot: number): Slots {
+  const from = slots.indexOf(id)
+  if (from < 0 || from === slot || slot < 0 || slot >= slots.length) return slots
+  const result = [...slots]
+  if (result[slot] === null) { result[slot] = id; result[from] = null; return result }
+  result[from] = null
+  let free = slot
+  for (let d = 0; d < result.length; d += 1) {
+    if (slot + d < result.length && result[slot + d] === null) { free = slot + d; break }
+    if (slot - d >= 0 && result[slot - d] === null) { free = slot - d; break }
+  }
+  const step = free > slot ? -1 : 1
+  for (let i = free; i !== slot; i += step) result[i] = result[i + step]
+  result[slot] = id
+  return result
+}

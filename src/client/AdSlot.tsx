@@ -25,6 +25,8 @@ export default function AdSlot({ place }: { place: keyof typeof SLOTS }) {
     ;(w.adsbygoogle = w.adsbygoogle || []).push({})
   }, [slot])
 
+  // Reklam hesabı bağlanana kadar boş kutu gösterilmez.
+  if (!CLIENT || !slot) return null
   return (
     <aside className="ad" aria-label="Reklam">
       <small>REKLAM</small>

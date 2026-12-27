@@ -107,3 +107,8 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .bar nav a{color:#fff}.bar nav a:hover{background:#ffffff26}
 .bar .hesap-dugme{background:#fff;color:#a126d8;box-shadow:0 4px 14px #0003}
 .bar .hesap-dugme img,.bar .hesap-dugme .harf{background:#f3e6ff}
+.hemen{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 16px;padding:14px;border-radius:18px;text-decoration:none;color:#fff;background:linear-gradient(90deg,#ff7a00,#ff2d95,#a126d8);box-shadow:0 10px 30px #ff2d9555;animation:hemen-nabiz 2.4s ease-in-out infinite}
+.hemen b{font-size:22px;font-weight:900;letter-spacing:.5px}.hemen small{font-size:13px;opacity:.9}
+@keyframes hemen-nabiz{50%{box-shadow:0 10px 40px #ff2d9599;transform:scale(1.01)}}
+.blok{margin-top:34px}
+.blok>h2{text-align:center;font-size:clamp(24px,4vw,32px);margin:0 0 16px;background:linear-gradient(90deg,#ff7a00,#ff2d95,#7b2cff);-webkit-background-clip:text;background-clip:text;color:transparent}

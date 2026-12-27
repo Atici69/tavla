@@ -267,6 +267,21 @@ export class Room extends DurableObject<Env> {
     if (stats.length) await statsOf(this.env).add(stats).catch((error) => console.error('stats', error))
     const result = resultBetween(before, after)
     if (result) await profilesOf(this.env).record(result).catch((error) => console.error('profiles', error))
+    if (result && after.game?.winner) await this.rewardResult(after.game.winner, after)
+  }
+
+  /** Tavla eli bitince iki oyuncunun çip hesabına (görev, seviye, haftalık sıralama) işlenir. */
+  private async rewardResult(winner: BackgammonPlayer, room: RoomData) {
+    const stub = this.env.OKEY_PROFILES.get(this.env.OKEY_PROFILES.idFromName('all'))
+    const done = new Set<string>()
+    for (const socket of this.ctx.getWebSockets()) {
+      const seat = this.seatOf(socket)
+      const token = this.chipTokenOf(socket)
+      if (!seat || !token || done.has(token)) continue
+      done.add(token)
+      await stub.fetch('https://profiles/internal/result', { method: 'POST', body: JSON.stringify({ token, win: seat === winner, name: room.seats[seat]?.name }) })
+        .catch((error) => console.error('result', error))
+    }
   }
 
   async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {

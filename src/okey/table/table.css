@@ -94,3 +94,14 @@
 .sure-odulu b{color:#ffd45c}
 .odul-bildirim{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:80;background:#ffd45c;color:#3b2a0c;font-style:normal;font-weight:800;padding:8px 14px;border-radius:12px;box-shadow:0 8px 24px #0006;animation:balon-gel .3s ease-out}
 @media(max-width:560px){.sure-odulu{font-size:11px;padding:3px 8px;gap:5px}.masa header strong small{display:none}}
+/* Taşı ortadan ya da yandan aşağı, ıstakaya sürüklerken tarayıcı sayfayı yenilemesin (aşağı çekip yenileme). */
+html:has(.masa),body:has(.masa){overscroll-behavior:none}
+.masa{overscroll-behavior:none;touch-action:manipulation}
+.masa .yigin button,.masa .atik{touch-action:none;user-select:none;-webkit-user-select:none}
+.yigin .cek.hedef .kapali,.atik.al.hedef .tas{box-shadow:0 0 0 3px #ffe08a,0 0 18px #ffe08acc;animation:cek-nabiz 1.2s ease-in-out infinite}
+@keyframes cek-nabiz{50%{box-shadow:0 0 0 3px #ffe08a,0 0 4px #ffe08a55}}
+.tut.yeni .tas{outline:3px solid #7dffb0;box-shadow:0 0 18px #7dffb0;animation:yeni-gel .5s ease-out}
+.tut.yeni::after{content:'YENİ';position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;background:#7dffb0;color:#0b2216;border-radius:6px;padding:1px 4px}
+.tut{position:relative}
+@keyframes yeni-gel{from{transform:translateY(-30px) scale(1.15);opacity:.3}}
+.hayalet .kapali{display:block;width:44px;height:60px;border-radius:7px;background:linear-gradient(160deg,#d9c79a,#a8925d);box-shadow:0 6px 18px #0007}
