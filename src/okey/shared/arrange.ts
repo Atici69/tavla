@@ -76,16 +76,22 @@ export type Slots = (string | null)[]
 /** Grupları aralarında boşluk bırakarak iki sıralı ıstakaya yerleştirir. */
 export function layout(groups: Tile[][], rest: Tile[], cols: number): Slots {
   const slots: Slots = Array(cols * 2).fill(null)
-  let at = 0
-  for (const group of [...groups, ...rest.length ? [rest] : []]) {
-    if (at < cols && at + group.length > cols) at = cols
-    if (at + group.length > cols * 2) {
-      const flat = [...groups.flat(), ...rest]
-      return slots.map((_, i) => flat[i]?.id ?? null)
-    }
-    for (const t of group) slots[at++] = t.id
-    if (at !== cols) at += 1
+  const flatAll = () => { const flat = [...groups.flat(), ...rest]; return slots.map((_, i) => flat[i]?.id ?? null) }
+  // Perler satırlara aralıklı yerleşir; sığmazsa düz sıraya düşer.
+  const cursor = [0, cols]
+  const inMeld = new Set<number>()
+  for (const group of groups) {
+    const row = cursor[0] + group.length <= cols ? 0 : cursor[1] + group.length <= cols * 2 ? 1 : -1
+    if (row < 0) return flatAll()
+    for (const t of group) { inMeld.add(cursor[row]); slots[cursor[row]++] = t.id }
+    cursor[row] += 1
   }
+  // Kalan taşlar perlere değmeyen boş yuvalara, yer kalmazsa herhangi bir boş yuvaya gider.
+  const touches = (i: number) => (i % cols > 0 && inMeld.has(i - 1)) || (i % cols < cols - 1 && inMeld.has(i + 1))
+  const free = slots.map((id, i) => (id === null ? i : -1)).filter((i) => i >= 0)
+  const order = [...free.filter((i) => !touches(i)), ...free.filter((i) => touches(i))]
+  if (order.length < rest.length) return flatAll()
+  rest.forEach((t, k) => { slots[order[k]] = t.id })
   return slots
 }
 
