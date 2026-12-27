@@ -33,13 +33,28 @@ Davet linkiyle veya rastgele rakiplerle iki kişilik online tavla. Üyelik ve in
 - **Sıra sende bildirimi:** Sekme arka plandayken sıra sana geldiğinde başlık değişir. Bildirim izni verirsen tarayıcı bildirimi de gelir.
 - **PWA:** `manifest.webmanifest` ve simgeler ile telefon ana ekranına eklenebilir.
 
-Henüz yok: e-posta/Google ile üyelik, arkadaş listesi, maç geçmişi, turnuva.
+- **Yeni tasarım (Aralık 2026):** Tavla sayfası koyu orman yeşili, ahşap, krem ve altın tonlarında kendi tasarım sistemini kullanır (`src/client/styles.css`). Ana sayfa ve okey sayfaları etkilenmez.
+- **Lobi:** "Hemen oyna" (rastgele rakip; 20 saniye bekleyince bilgisayar önerilir), arkadaşla, bilgisayara karşı, açık salonlar, canlı oyuncu sayısı (`GET /api/tavla/canli`), günlük görevler, haftalık ve puan sıralaması.
+- **Masa:** oyuncu şeritleri (pip sayısı, süre halkası, çevrim içi durumu), rakibin son hamlesinin izi, bağlantı kopma ve yeniden bağlanma uyarısı (artan bekleme ve 20 saniyede bir canlılık sinyali), sonuç ekranı, masa menüsü.
+- **Profil:** galibiyet oranı, toplam oyun, en çok oynanan mod, en uzun seri, mars sayısı, 10 başarı rozeti, son 10 maç, bilgisayara karşı istatistik, arkadaş listesi (bu cihazda; arkadaşın puanı herkese açık kimlikle sorulur: `GET /api/tavla/oyuncu?id=`).
+- **Ayarlar:** ses efektleri, animasyonlar, 3 tahta teması, 3 zar görünümü (tarayıcıda saklanır).
+- **Etkileşimli ders:** 4 adımda tahtada kendin dene (`src/shared/tutorial.ts`).
+- **Profil kaydı:** her oyuncu kendi anahtarında (`p:<anahtar>`). Eski tek parça `profiles` kaydı silinmez, yalnızca okunur.
+
+Henüz yok: turnuva.
 
 ## Çalıştırma
     npm install
     npm run dev      # http://localhost:8787
     npm test
+    npm run lint
     npm run build
+
+Uçtan uca test (yerel Worker ve Durable Object'lerle):
+
+    npm run build && npx wrangler dev --port 8787
+    E2E_URL=http://127.0.0.1:8787 npx vitest run src/e2e
+    E2E_URL=http://127.0.0.1:8787 E2E_PHASE=load npx vitest run src/e2e   # 40 masalık yük denemesi
 
 ## API
 

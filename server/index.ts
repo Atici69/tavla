@@ -156,7 +156,8 @@ export class Lobby extends DurableObject<Env> {
   }
 
   private waiting(): WebSocket[] {
-    return this.ctx.getWebSockets().filter((s) => !(s.deserializeAttachment() as LobbyAttachment | null)?.room)
+    // Kapanmakta olan bağlantılar kuyrukta sayılmaz; yoksa canlı oyuncular onlarla eşleşmeye çalışıp takılır.
+    return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && !(s.deserializeAttachment() as LobbyAttachment | null)?.room)
   }
 
   private async pair(): Promise<void> {
