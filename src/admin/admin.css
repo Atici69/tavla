@@ -35,3 +35,32 @@ section h2{margin:0 0 12px;font-size:18px}
 .library div{flex:1;min-width:0;display:grid}
 .library small{color:#6b6290;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:600px){.pair{grid-template-columns:1fr}.row{flex-direction:column}.tools{flex-direction:row}.library li{flex-wrap:wrap}}
+.tabs{display:flex;gap:6px;margin:6px 0 4px;border-bottom:1px solid #e4def5}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:600;color:#6b6290;padding:10px 14px}
+.tabs button.on{color:#5b2cd6;border-bottom-color:#5b2cd6}
+.live-line{display:flex;align-items:center;gap:8px;font-size:14px;color:#4a3f75;margin:10px 0}
+.live-line button{padding:4px 10px;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#2e9d5b;box-shadow:0 0 0 0 #2e9d5b88;animation:pulse 2s infinite}
+.dot.off{background:#b9b2cf;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #2e9d5b88}70%{box-shadow:0 0 0 8px #2e9d5b00}100%{box-shadow:0 0 0 0 #2e9d5b00}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{border:1px solid #ece7f8;border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.card span{font-size:13px;color:#6b6290}
+.card b{font-size:26px;line-height:1.2}
+.card small{font-size:12px;color:#8a82aa}
+.card.warn{border-color:#f3c98b;background:#fff8ec}
+.card.ok b{color:#2e7d4f}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;font-size:13px}
+.chips span{background:#f4f1fb;border-radius:999px;padding:4px 10px}
+.scroll{overflow-x:auto}
+.monitor table{width:100%;border-collapse:collapse;font-size:14px}
+.monitor th,.monitor td{text-align:left;padding:7px 8px;border-bottom:1px solid #f0ecf9;white-space:nowrap}
+.monitor th{font-size:12px;color:#6b6290;font-weight:600}
+.monitor code{font-size:12px;background:#f4f1fb;padding:1px 5px;border-radius:5px}
+.tag{font-size:12px;border-radius:999px;padding:2px 8px;background:#eee}
+.tag.ok{background:#e3f5ea;color:#22693f}
+.bar{position:relative;min-width:110px;height:20px;background:#f6f4fc;border-radius:6px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.bar i.ziyaret{background:#cdbff5}.bar i.yeni{background:#a8dcbc}.bar i.el{background:#f5d29e}
+.bar span{position:relative;padding-left:6px;font-size:12px;line-height:20px}
+.errors b{white-space:normal;word-break:break-word;font-weight:600;font-size:14px}

@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { forgetPlayer, type PrivacyEnv } from './platform/privacy'
 import { createSession, linkProvider, playerFromSession } from './platform/players'
 import { SESSION_COOKIE, sessionCookie } from './platform/routes'
+import { logError } from './monitor'
 
 export interface AccountEnv {
   ACCOUNTS: DurableObjectNamespace<AccountStore>
@@ -191,6 +192,7 @@ export async function accountFetch(request: Request, env: AccountEnv): Promise<R
       return redirect(pending.back, [clear, cookie('oturum', session, 60 * 86_400), ...extra])
     } catch (error) {
       console.error('giriş', error)
+      await logError(env, `giriş ${provider}`, error)
       return redirect('/?giris=hata', [clear])
     }
   }

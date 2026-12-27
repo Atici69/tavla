@@ -33,6 +33,14 @@ export class Presence extends DurableObject {
     }))
   }
 
+  /** Bu parçada şu an çevrimiçi görünen oyuncu sayısı, bulunduğu yere göre. */
+  async count(): Promise<Record<string, number>> {
+    this.sweep()
+    const out: Record<string, number> = {}
+    for (const s of this.seen.values()) out[s.place] = (out[s.place] ?? 0) + 1
+    return out
+  }
+
   private sweep() {
     const now = Date.now()
     for (const [id, s] of this.seen) if (now - s.at >= ONLINE_MS) this.seen.delete(id)
@@ -52,4 +60,13 @@ export async function lookupPresence(env: PresenceEnv, ids: string[]): Promise<R
   for (const id of ids) groups.set(shardOf(id), [...(groups.get(shardOf(id)) ?? []), id])
   const parts = await Promise.all([...groups].map(([shard, list]) => env.PRESENCE!.get(env.PRESENCE!.idFromName(`p${shard}`)).lookup(list)))
   return Object.assign({}, ...parts)
+}
+
+/** Tüm parçalardaki çevrimiçi oyuncu sayısı, yere göre (yönetim paneli için). */
+export async function countPresence(env: PresenceEnv): Promise<Record<string, number>> {
+  if (!env.PRESENCE) return {}
+  const parts = await Promise.all(Array.from({ length: PRESENCE_SHARDS }, (_, shard) => env.PRESENCE!.get(env.PRESENCE!.idFromName(`p${shard}`)).count().catch(() => ({} as Record<string, number>))))
+  const out: Record<string, number> = {}
+  for (const part of parts) for (const [place, n] of Object.entries(part)) out[place] = (out[place] ?? 0) + n
+  return out
 }

@@ -8,6 +8,7 @@ import { reportTable, type SalonEnv } from './salons'
 import { cleanChat } from '../src/site/chat'
 import { addPlay, istanbulDay, MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 import { bonusFor, freshDaily, levelOf, levelReward, NEW_YEAR, newYearState, QUESTS, settleQuests, spinIndex, weekOf, WHEEL, XP_HAND, XP_WIN, xpForLevel, yesterdayOf } from '../src/site/rewards'
+import { logError } from './monitor'
 
 export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace; DB?: D1Database }
 type Env = OkeyEnv
@@ -370,7 +371,7 @@ export class OkeyTable {
       try {
         const response = await this.profile('/internal/pay', { token: player.token, amount: p.amount, win: p.win, op: opId(this.tableId(), saved.hand ?? 1, p.seat, 'pay') })
         if (response.ok) done.add(p.seat)
-      } catch (error) { console.error('ödeme', error) }
+      } catch (error) { console.error('ödeme', error); await logError(this.env, 'okey çip ödemesi', error) }
     }
     saved.paidOut = [...done]
     saved.settled = list.every((p) => done.has(p.seat))
@@ -388,7 +389,7 @@ export class OkeyTable {
     if (!seats.length) return
     try {
       await recordMatch(this.env.DB, { id: `${this.tableId()}:${saved.openedAt ?? 0}:${saved.hand ?? 1}`, game: saved.kind, code: saved.code ?? '', seats, detail: { stake: saved.stake, rules: saved.rules ?? {} } })
-    } catch (error) { console.error('maç geçmişi', error) }
+    } catch (error) { console.error('maç geçmişi', error); await logError(this.env, 'okey maç kaydı', error) }
   }
 
   private async commit(reschedule = true) {

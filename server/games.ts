@@ -4,6 +4,7 @@ import type { GameId, Level } from '../src/games/core/types'
 import { cleanChat } from '../src/site/chat'
 import { guestFor, recordMatch, redeemTicket } from './platform/players'
 import { markJoined, reportTournament, tournamentTable } from './platform/competition'
+import { logError } from './monitor'
 
 /** Yeni oyunların ortak masası: sıra, süre, bot, yeniden bağlanma, izleyici, sohbet, maç kaydı. */
 export interface GamesEnv { GAME_TABLES: DurableObjectNamespace<GameTable>; GAME_DIRECTORY: DurableObjectNamespace<GameDirectory>; DB?: D1Database }
@@ -66,6 +67,13 @@ export class GameDirectory extends DurableObject<GamesEnv> {
     if (info.players.length === 0 && info.spectators === 0) await this.ctx.storage.delete(key)
     else await this.ctx.storage.put(key, { ...info, at: Date.now() })
   }
+  /** Bütün yeni oyunların şu an dolu görünen masaları (yönetim paneli için). */
+  async all() {
+    const rows = await this.ctx.storage.list<{ game: GameId; code: string; players: string[]; seats: number; playing: boolean; spectators: number; at: number }>({ prefix: 't:' })
+    const now = Date.now()
+    return [...rows.values()].filter((r) => now - r.at < 15 * 60_000)
+  }
+
   async list(game: GameId) {
     const rows = await this.ctx.storage.list<{ code: string; players: string[]; seats: number; playing: boolean; spectators: number; at: number }>({ prefix: `t:${game}:` })
     const now = Date.now()
@@ -200,7 +208,7 @@ export class GameTable extends DurableObject<GamesEnv> {
     if (seat < 0) return
     const human = saved.seats[seat] !== null
     const level: Level = human ? 'orta' : saved.level
-    try { saved.state = game.apply(saved.state, seat, game.bot(saved.state, seat, level, secureRandom), secureRandom); this.count(seat) } catch (error) { console.error('bot', error) }
+    try { saved.state = game.apply(saved.state, seat, game.bot(saved.state, seat, level, secureRandom), secureRandom); this.count(seat) } catch (error) { console.error('bot', error); this.ctx.waitUntil(logError(this.env, 'masa bilgisayar hamlesi', error)) }
     await this.commit()
   }
 
@@ -216,7 +224,7 @@ export class GameTable extends DurableObject<GamesEnv> {
     if (!seats.length) return
     try {
       await recordMatch(this.env.DB, { id: `${saved.game}:${saved.code}:${saved.openedAt}:${saved.hand}`, game: saved.game, code: saved.code, seats, detail: { reason: result.reason, players: saved.players, bots: saved.seats.filter((s) => !s).length } })
-    } catch (error) { console.error('maç kaydı', error) }
+    } catch (error) { console.error('maç kaydı', error); await logError(this.env, 'maç kaydı', error) }
     if (saved.tournament) {
       // Beraberlikte turnuva maçı yeniden oynanır; kazanan bir sonraki tura geçer.
       if (result.winners.length !== 1) { this.start(); return }
