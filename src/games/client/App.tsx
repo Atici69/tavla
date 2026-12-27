@@ -6,6 +6,8 @@ import type { Mode } from './useGame'
 import SiteBar from '../../site/SiteBar'
 import { usePresence, NotesBell } from '../../site/FriendsPanel'
 import { tableCode } from '../../okey/table/player'
+import SudokuView from '../../puzzles/client/SudokuView'
+import KelimeView from '../../puzzles/client/KelimeView'
 import './games.css'
 
 const CLASSIC = [
@@ -26,7 +28,13 @@ function readMode(): { id: GameId; mode: Mode } | null {
 }
 
 /** Oyun merkezi: bütün oyunlar tek yerde. */
-function Hub({ choose }: { choose: (id: GameId) => void }) {
+type Puzzle = 'sudoku' | 'kelime'
+const PUZZLES: { id: Puzzle; name: string; emoji: string; line: string }[] = [
+  { id: 'sudoku', name: 'Sudoku', emoji: '🔢', line: 'Günün bulmacası, üç zorluk, alıştırma.' },
+  { id: 'kelime', name: 'Kelime Bul', emoji: '🔤', line: '6 denemede günün kelimesini bul.' },
+]
+
+function Hub({ choose, puzzle }: { choose: (id: GameId) => void; puzzle: (id: Puzzle) => void }) {
   return (
     <main className="g-hub">
       <h1>Oyunlar</h1>
@@ -38,6 +46,10 @@ function Hub({ choose }: { choose: (id: GameId) => void }) {
             <span className="g-emoji">{GAMES[id].info.emoji}</span><b>{GAMES[id].info.name}</b><small>{GAMES[id].info.line}</small>
           </button>
         ))}
+      </div>
+      <h2 className="g-sub">Günlük bulmacalar</h2>
+      <div className="g-grid">
+        {PUZZLES.map((p) => <button key={p.id} className="g-card" onClick={() => puzzle(p.id)}><span className="g-emoji">{p.emoji}</span><b>{p.name}</b><small>{p.line}</small></button>)}
       </div>
     </main>
   )
@@ -116,6 +128,8 @@ export default function App() {
   const q = new URLSearchParams(location.search)
   const [game, setGame] = useState<GameId | null>(initial?.id ?? (isGameId(q.get('oyun') ?? '') ? q.get('oyun') as GameId : null))
   const [mode, setMode] = useState<Mode | null>(initial?.mode ?? null)
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(() => { const b = q.get('bulmaca'); return b === 'sudoku' || b === 'kelime' ? b : null })
+  const openPuzzle = (id: Puzzle | null) => { setPuzzle(id); history.replaceState(null, '', id ? `?bulmaca=${id}` : location.pathname) }
 
   const choose = (id: GameId | null) => { setGame(id); setMode(null); history.replaceState(null, '', id ? `?oyun=${id}` : location.pathname) }
   const open = (next: Mode) => {
@@ -126,7 +140,9 @@ export default function App() {
   return (
     <div className="g-page">
       <SiteBar page="oyunlar" />
-      {game ? <GameLobby id={game} open={open} back={() => choose(null)} /> : <Hub choose={(id) => choose(id)} />}
+      {puzzle === 'sudoku' ? <SudokuView back={() => openPuzzle(null)} />
+        : puzzle === 'kelime' ? <KelimeView back={() => openPuzzle(null)} />
+          : game ? <GameLobby id={game} open={open} back={() => choose(null)} /> : <Hub choose={(id) => choose(id)} puzzle={openPuzzle} />}
       <NotesBell />
     </div>
   )

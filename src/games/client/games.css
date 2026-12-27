@@ -149,3 +149,26 @@ button.dm-tile{cursor:pointer}
 .dt-disc{width:88%;height:88%;border-radius:50%}
 .dt-disc.p0{background:radial-gradient(circle at 35% 30%,#ff8a80,#e53935)}
 .dt-disc.p1{background:radial-gradient(circle at 35% 30%,#fff59d,#fbc02d)}
+/* Bulmacalar */
+.pz-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin:12px 0}
+.pz-bar{display:flex;justify-content:space-between;align-items:center;width:min(92vw,450px);font-weight:800}
+.pz-ok{background:#e8f7ec;color:#1b5e2f;border-radius:14px;padding:10px 14px;font-weight:700;text-align:center}
+.sd-grid{display:grid;grid-template-columns:repeat(9,1fr);width:min(92vw,450px);aspect-ratio:1;border:3px solid #3a2a63;border-radius:10px;overflow:hidden;background:#3a2a63;gap:1px}
+.sd-cell{border:0;background:#fff;font-size:clamp(16px,5vw,24px);font-weight:700;color:#5b2cff;padding:0;cursor:pointer;position:relative}
+.sd-cell.given{color:#1d1433;font-weight:900;background:#f6f2ff}
+.sd-cell.rb{box-shadow:inset -2px 0 #3a2a63}.sd-cell.bb{box-shadow:inset 0 -2px #3a2a63}.sd-cell.rb.bb{box-shadow:inset -2px -2px #3a2a63}
+.sd-cell.same{background:#efe6ff}.sd-cell.pick{background:#ffe7c2}.sd-cell.wrong{color:#d32f2f}
+.sd-notes{font-size:10px;color:#8a7bb0;letter-spacing:1px;word-break:break-all;padding:2px}
+.sd-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(92vw,450px)}
+.kb-grid{display:grid;gap:6px}
+.kb-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kb-cell{width:min(16vw,58px);aspect-ratio:1;display:grid;place-items:center;border:2px solid #d9cff3;border-radius:10px;font-size:26px;font-weight:900;background:#fff}
+.kb-cell.typing{border-color:#7b2cff}
+.kb-cell.s2,.kb-key.s2{background:#2e9e4f;border-color:#2e9e4f;color:#fff}
+.kb-cell.s1,.kb-key.s1{background:#e0a800;border-color:#e0a800;color:#fff}
+.kb-cell.s0,.kb-key.s0{background:#8b8798;border-color:#8b8798;color:#fff}
+.kb-keys{display:flex;flex-direction:column;gap:6px;width:min(96vw,520px)}
+.kb-krow{display:flex;gap:4px;justify-content:center}
+.kb-key{flex:1;min-width:0;height:48px;border:0;border-radius:8px;background:#ece6fb;font-weight:800;font-size:15px;cursor:pointer;color:#2a1e4a}
+.kb-key.wide{flex:1.6}
+.g-sub{margin:24px 0 0;font-size:20px}
