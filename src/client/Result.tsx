@@ -26,7 +26,7 @@ export default function Result({ state, won, resigned, dropped, droppedPoints, c
   useEffect(() => { playSound(won ? 'win' : 'lose') }, [won])
   const result = getBackgammonResult(state, cube)
   const line = resigned
-    ? 'Pes edildi · 1 puan'
+    ? `Pes edildi · ${cube} puan`
     : dropped
       ? `Katlama reddedildi · ${droppedPoints ?? 1} puan`
       : result && `${TYPES[result.type]} · ${result.points} puan`

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, emptyRoom, join, normalizeRoom, outcomeKind, viewFor, type RoomData } from './room'
+import { act, emptyRoom, join, normalizeRoom, outcomeKind, resultBetween, viewFor, type RoomData } from './room'
 import { getLegalNextMoves } from './engine'
 
 const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length] }
@@ -55,6 +55,20 @@ describe('son hamle izi', () => {
     const view = viewFor(room, 'black', { white: true, black: true })
     expect(view.ids.white).toBe('abcdefghjk')
     expect(JSON.stringify(view)).not.toContain('a'.repeat(16))
+  })
+})
+
+describe('pes etme', () => {
+  it('küp ortadayken pes eden 1 puan, kabul edilmiş ×2 küpte 2 puan verir; kayıt da aynı puanı yazar', () => {
+    expect(act(full(), 'black', { type: 'resign' }, Math.random).score.white).toBe(1)
+    let room = finishTurn(full(), 'white')
+    room = act(room, 'black', { type: 'double' }, Math.random)
+    room = act(room, 'white', { type: 'take' }, Math.random)
+    expect(room.cube).toEqual({ value: 2, owner: 'white' })
+    const before = room
+    const over = act(room, 'white', { type: 'resign' }, Math.random)
+    expect(over.score.black).toBe(2)
+    expect(resultBetween(before, over)?.points).toBe(2)
   })
 })
 

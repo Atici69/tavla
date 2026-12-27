@@ -218,6 +218,7 @@ export function act(
   }
   if (game.winner) throw new Error('Oyun bitti.')
 
+  // Pes eden taraf, kabul edilmiş katlama küpünün değeri kadar puan verir.
   if (message.type === 'resign') {
     const winner = opponentOf(seat)
     return {
@@ -229,7 +230,7 @@ export function act(
       undoUsed: false,
       deadline: null,
       game: { ...game, winner, dice: [] },
-      score: { ...room.score, [winner]: room.score[winner] + 1 },
+      score: { ...room.score, [winner]: room.score[winner] + room.cube.value },
     }
   }
 
