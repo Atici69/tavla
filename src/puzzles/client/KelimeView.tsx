@@ -1,4 +1,12 @@
 import { useEffect, useState } from 'react'
+import { locale, t as tx } from '../../i18n'
+import { helpFor } from '../../i18n/help'
+
+const KELIME_HELP = [
+  '6 denemede 5 harfli Türkçe kelimeyi bul.',
+  'Yeşil: harf doğru yerde. Sarı: harf kelimede var ama başka yerde. Gri: harf kelimede yok.',
+  'Günün kelimesi herkes için aynıdır; her gün bilirsen serin büyür.',
+]
 import { normalize, score, validGuess, WORDS } from '../words'
 import { finishWord, loadToday, scoreGuess, type Today } from './api'
 
@@ -21,7 +29,7 @@ export default function KelimeView({ back }: { back: () => void }) {
 
   const submit = async () => {
     if (busy || over) return
-    if (!validGuess(typed) || [...normalize(typed)].length !== 5) { setMessage('5 harfli bir kelime yaz.'); return }
+    if (!validGuess(typed) || [...normalize(typed)].length !== 5) { setMessage(tx('kb.besHarf')); return }
     setBusy(true); setMessage('')
     try {
       const word = normalize(typed)
@@ -60,14 +68,14 @@ export default function KelimeView({ back }: { back: () => void }) {
 
   return (
     <main className="g-lobby pz">
-      <button className="g-btn" onClick={back}>‹ Bütün oyunlar</button>
-      <h1>🔤 Kelime Bul</h1>
-      <p className="muted">{practice ? 'Alıştırma kelimesi' : `Günün kelimesi · ${today?.day ?? ''}`}{today?.streak ? ` · Seri: ${today.streak.kelime} gün 🔥` : ''}</p>
+      <button className="g-btn" onClick={back}>{tx('pz.geri')}</button>
+      <h1>🔤 {tx('oyun.kelime')}</h1>
+      <p className="muted">{practice ? tx('kb.alistirma') : tx('kb.gunun', { day: today?.day ?? '' })}{today?.streak ? tx('pz.seri', { n: today.streak.kelime }) : ''}</p>
       <div className="g-row">
-        <button className="g-btn" onClick={() => restart(practice ? null : WORDS[Math.floor(Math.random() * WORDS.length)])}>{practice ? '📅 Günün kelimesi' : '🎲 Alıştırma'}</button>
-        {practice && over && <button className="g-btn primary" onClick={() => restart(WORDS[Math.floor(Math.random() * WORDS.length)])}>Yeni kelime</button>}
+        <button className="g-btn" onClick={() => restart(practice ? null : WORDS[Math.floor(Math.random() * WORDS.length)])}>{practice ? tx('kb.gununBtn') : tx('pz.alistirmaBtn')}</button>
+        {practice && over && <button className="g-btn primary" onClick={() => restart(WORDS[Math.floor(Math.random() * WORDS.length)])}>{tx('kb.yeni')}</button>}
       </div>
-      {doneToday ? <p className="pz-ok">Bugünün kelimesini oynadın. Yarın yenisi gelecek; istersen alıştırma yap.</p> : (
+      {doneToday ? <p className="pz-ok">{tx('kb.oynadin')}</p> : (
         <section className="pz-wrap">
           <div className="kb-grid" aria-live="polite">
             {rows.map((r, i) => <div key={i} className="kb-row">{[...r.word].map((ch, j) => <span key={j} className={`kb-cell s${r.score[j]}`}>{ch}</span>)}</div>)}
@@ -77,18 +85,14 @@ export default function KelimeView({ back }: { back: () => void }) {
           {message && <p className="pz-ok">{message}</p>}
           <div className="kb-keys">
             {ROWS.map((row, i) => <div key={i} className="kb-krow">
-              {i === 2 && <button className="kb-key wide" onClick={() => key('ENTER')}>Gir</button>}
+              {i === 2 && <button className="kb-key wide" onClick={() => key('ENTER')}>{tx('kb.gir')}</button>}
               {row.map((k) => <button key={k} className={`kb-key s${letterState.get(k) ?? 'x'}`} onClick={() => key(k)}>{k}</button>)}
               {i === 2 && <button className="kb-key wide" onClick={() => key('SIL')} aria-label="Sil">⌫</button>}
             </div>)}
           </div>
         </section>
       )}
-      <section className="g-panel"><h2>Nasıl oynanır?</h2><ol className="g-help">
-        <li>6 denemede 5 harfli Türkçe kelimeyi bul.</li>
-        <li>Yeşil: harf doğru yerde. Sarı: harf kelimede var ama başka yerde. Gri: harf kelimede yok.</li>
-        <li>Günün kelimesi herkes için aynıdır; her gün bilirsen serin büyür.</li>
-      </ol></section>
+      <section className="g-panel"><h2>{tx('lobi.nasil')}</h2><ol className="g-help">{helpFor('kelime', locale(), KELIME_HELP).map((line, i) => <li key={i}>{line}</li>)}</ol></section>
     </main>
   )
 }

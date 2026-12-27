@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t as tx } from '../../i18n'
 import { name as squareName } from '../satranc/rules'
 
 /** Satranç kare sırası: beyaz için 8. sıra üstte (a8 sol üst). */
@@ -28,7 +29,7 @@ export function ChessBoard({ view, seat, names, act }: { view: ChessView; seat: 
   const king = view.board.indexOf(view.turn === 0 ? 'K' : 'k')
   return (
     <div className="sb">
-      <p className="sb-turn">{view.check ? '⚠️ Şah! ' : ''}{names[view.turn]} oynuyor</p>
+      <p className="sb-turn">{view.check ? tx('sb.sah') : ''}{tx('sb.oynuyor', { who: names[view.turn] })}</p>
       <div className="sb-board chess">
         {chessOrder(seat === 1).map((i) => {
           const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 0

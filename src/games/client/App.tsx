@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { helpFor } from '../../i18n/help'
 import { GAMES, gameIds, isGameId, publicTables } from '../registry'
 import type { GameId, Level } from '../core/types'
 import GameShell from './GameShell'
@@ -121,8 +122,7 @@ function GameLobby({ id, open, back }: { id: GameId; open: (mode: Mode) => void;
 
       <section className="g-panel">
         <h2>{t('lobi.nasil')}</h2>
-        {locale() !== 'tr' && <p className="muted small">{t('lobi.kurallarTr')}</p>}
-        <ol className="g-help">{info.help.map((line, i) => <li key={i}>{line}</li>)}</ol>
+                <ol className="g-help">{helpFor(id, locale(), info.help).map((line, i) => <li key={i}>{line}</li>)}</ol>
       </section>
     </main>
   )

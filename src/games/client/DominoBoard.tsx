@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t as tx } from '../../i18n'
 import type { Tile, Side, Placed } from '../domino/rules'
 
 interface View {
@@ -44,11 +45,11 @@ export default function DominoBoard({ view, seat, names, act }: { view: View; se
   return (
     <div className="dm">
       <div className="dm-others">
-        {view.counts.map((n, i) => i !== seat && <span key={i} className={`dm-other ${view.turn === i ? 'turn' : ''}`}>{names[i]} · {n} taş</span>)}
-        <span className="dm-other">Yığın · {view.boneyard}</span>
+        {view.counts.map((n, i) => i !== seat && <span key={i} className={`dm-other ${view.turn === i ? 'turn' : ''}`}>{names[i]} · {tx('dm.tas', { n })}</span>)}
+        <span className="dm-other">{tx('dm.yigin', { n: view.boneyard })}</span>
       </div>
       <div className="dm-line" aria-label="Oyun yolu">
-        {view.line.length === 0 && <p className="muted">{view.opening ? `Başlangıç taşı: ${view.opening}` : 'Yol boş'}</p>}
+        {view.line.length === 0 && <p className="muted">{view.opening ? `Başlangıç taşı: ${view.opening}` : tx('dm.yolBos')}</p>}
         {ordered(view.line).map((t, i) => <Domino key={i} tile={t} vertical={t[0] === t[1]} />)}
       </div>
       {choice && mine && (
@@ -67,7 +68,7 @@ export default function DominoBoard({ view, seat, names, act }: { view: View; se
       )}
       {mine && view.playable.length === 0 && (
         <div className="dm-actions">
-          {view.boneyard > 0 ? <button className="g-btn primary" onClick={() => act({ t: 'draw' })}>Yığından çek</button> : <button className="g-btn primary" onClick={() => act({ t: 'pass' })}>Pas geç</button>}
+          {view.boneyard > 0 ? <button className="g-btn primary" onClick={() => act({ t: 'draw' })}>{tx('dm.cek')}</button> : <button className="g-btn primary" onClick={() => act({ t: 'pass' })}>{tx('dm.pas')}</button>}
         </div>
       )}
       {view.hands && <div className="dm-reveal">{view.hands.map((h, i) => <div key={i}><b>{names[i]}</b> {h.map((t) => <Domino key={key(t)} tile={t} />)}</div>)}</div>}
