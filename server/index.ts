@@ -11,6 +11,7 @@ import { salonOfTable } from '../src/site/salons'
 import { siteFetch, type SiteEnv } from './site'
 import { platformFetch, type PlatformEnv } from './platform/routes'
 import { gamesFetch, type GamesEnv } from './games'
+import { puzzlesFetch } from './puzzles'
 import { platformBackup } from './platform/players'
 import { closeReport, reportsFor } from './platform/social'
 import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
@@ -523,7 +524,7 @@ export default {
     if (limited) return limited
     if (url.pathname === '/api/admin/yedek' && request.method === 'GET') return backup(request, env)
     if (url.pathname.startsWith('/api/admin/sikayetler')) return complaints(request, url, env)
-    const own = (await platformFetch(request, env)) ?? (await gamesFetch(request, env)) ?? (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
+    const own = (await platformFetch(request, env)) ?? (await gamesFetch(request, env)) ?? (await puzzlesFetch(request, env)) ?? (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
     if (own) return own
     if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
