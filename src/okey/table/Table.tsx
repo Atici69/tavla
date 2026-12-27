@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { t as tx } from '../../i18n'
 import PlayTimer from './PlayTimer'
 import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/chat'
 import ChatModeration, { useBlocked } from '../../site/ChatModeration'
@@ -106,7 +107,7 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
   }, [autoLay, view?.canLay, handKey])
 
   if (!view) {
-    return <div className="masa masa-bos"><p>{status}</p><button onClick={onExit}>Lobiye dön</button></div>
+    return <div className="masa masa-bos"><p>{status}</p><button onClick={onExit}>{tx('ok.lobiyeDon')}</button></div>
   }
 
   const byId = new Map(view.hand.map((t) => [t.id, t]))
@@ -204,15 +205,15 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
     setSelected(null)
   }
 
-  const hint = view.finished ? '' : !myTurn ? `${names[view.turn]} oynuyor…`
-    : !view.hasDrawn ? (view.canTake ? 'Ortadan ÇEK ya da soldaki taşı AL: dokun ya da ıstakada istediğin yere sürükle.' : 'Ortadan ÇEK: dokun ya da ıstakada istediğin yere sürükle.')
-      : view.mustUse ? 'Aldığın taşı kullan (aç / işle) ya da geri bırak.'
-        : fresh ? 'Yeni taş yeşil çerçeveli. İstediğin yere dokunarak taşı, sonra atacağını BURAYA AT alanına bırak.' : 'Atacağın taşı sürükleyip sağ alttaki BURAYA AT alanına bırak.'
+  const hint = view.finished ? '' : !myTurn ? tx('ok.oynuyor', { who: names[view.turn] })
+    : !view.hasDrawn ? (view.canTake ? tx('ok.cekAl') : tx('ok.cek'))
+      : view.mustUse ? tx('ok.kullan')
+        : fresh ? tx('ok.yeniTas') : tx('ok.at')
 
   // Bileşen değil düz işlev: her çizimde yeniden kurulmasın, sürükleme yarıda kesilmesin.
   const rakip = (seat: number, place: string) => (
     <div className={`rakip ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
-      <div className="etiket"><b>{names[seat]}{view.rules?.partners && seat === rel(2) ? ' · eşin' : ''}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>{bubbles.get(seat) && <span className="balon">{bubbles.get(seat)}</span>}</div>
+      <div className="etiket"><b>{names[seat]}{view.rules?.partners && seat === rel(2) ? tx('ok.esin') : ''}</b><small>{tx('ok.tas', { n: view.counts[seat] })}{view.opened[seat] ? tx('ok.acti') : ''}</small>{bubbles.get(seat) && <span className="balon">{bubbles.get(seat)}</span>}</div>
       <div className="arka-istaka">{Array.from({ length: Math.min(view.counts[seat], 15) }, (_, i) => <i key={i} />)}</div>
     </div>
   )
@@ -225,11 +226,11 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
     const face = tile ? <Face tile={tile} okey={view.okey} /> : <span className="yuva" />
     if (mineTarget) {
       return <button className={`atik ${area}${myTurn && view.hasDrawn ? ' hedef' : ''}`} data-drop="discard" disabled={!myTurn || !view.hasDrawn}
-        onClick={() => { if (selected) discard(selected) }}>{face}<small>{myTurn && view.hasDrawn ? 'BURAYA AT' : 'ATTIĞIN'}</small></button>
+        onClick={() => { if (selected) discard(selected) }}>{face}<small>{myTurn && view.hasDrawn ? tx('ok.burayaAt') : tx('ok.attigin')}</small></button>
     }
     if (takeFrom) {
       return <button className={`atik al ${area}${view.canTake ? ' hedef' : ''}`} disabled={!view.canTake}
-        {...pileHandlers('discard', view.canTake)}>{face}<small>{view.canTake ? 'AL' : names[seat]}</small></button>
+        {...pileHandlers('discard', view.canTake)}>{face}<small>{view.canTake ? tx('ok.al') : names[seat]}</small></button>
     }
     return <div className={`atik ${area}`}>{face}<small>{names[seat]}</small></div>
   }
@@ -241,26 +242,26 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
   return (
     <div className="masa">
       <header>
-        <button onClick={onExit}>← Lobi</button>
-        <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small> · Masa {online.code}</small>}</strong>
+        <button onClick={onExit}>{tx('ok.lobi')}</button>
+        <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small>{tx('ok.masa', { code: online.code })}</small>}</strong>
         {online && <PlayTimer play={play} />}
-        {totals && totals.hands > 0 && <button className="puan-dugme" onClick={() => setScoresOpen(!scoresOpen)}>Puanlar</button>}
-        {is101 && <span className="kural">{r?.folding ? 'Katlamalı' : 'Katlamasız'} · {assisted ? 'Yardımlı' : 'Yardımsız'}</span>}
-        {is101 && assisted && !amOpen && <div className="sayac" aria-live="polite" title={`Açmak için ${needPoints} puan veya ${needPairs} çift`}>
-          <small>ISTAKA</small><b className={points >= needPoints ? 'yeter' : ''}>{points}</b><small>/ {needPoints}</small>
+        {totals && totals.hands > 0 && <button className="puan-dugme" onClick={() => setScoresOpen(!scoresOpen)}>{tx('ok.puanlar')}</button>}
+        {is101 && <span className="kural">{r?.folding ? tx('ok.katlamali') : tx('ok.katlamasiz')} · {assisted ? tx('ok.yardimli') : tx('ok.yardimsiz')}</span>}
+        {is101 && assisted && !amOpen && <div className="sayac" aria-live="polite" title={tx('ok.acmakIcin', { p: needPoints, c: needPairs })}>
+          <small>{tx('ok.istaka')}</small><b className={points >= needPoints ? 'yeter' : ''}>{points}</b><small>/ {needPoints}</small>
         </div>}
         {online ? <>
           <button onClick={() => {
             const link = `${location.origin}/okey/?oyun=${kind}&masa=${online.code}`
             if (navigator.share) void navigator.share({ url: link }).catch(() => {})
             else void navigator.clipboard?.writeText(link)
-          }}>Davet et</button>
+          }}>{tx('ok.davet')}</button>
           <button onClick={() => setChatOpen(!chatOpen)}>💬{unread > 0 && <em>{unread}</em>}</button>
           {online && <InviteFriends game={kind} code={online.code} />}
-        </> : <button onClick={next}>Yeni el</button>}
+        </> : <button onClick={next}>{tx('ok.yeniEl')}</button>}
       </header>
-      {deadline - tick > 3000 && !view.finished && <div className={`tur-suresi${view.turn === view.seat ? ' benim' : ''}`} aria-label="Kalan süre">
-        <i style={{ width: `${Math.min(100, ((deadline - tick) / 60_000) * 100)}%` }} /><small>{view.turn === view.seat ? 'Senin süren' : `${names[view.turn]} düşünüyor`} · {Math.ceil((deadline - tick) / 1000)} sn</small>
+      {deadline - tick > 3000 && !view.finished && <div className={`tur-suresi${view.turn === view.seat ? ' benim' : ''}`} aria-label={tx('ok.kalanSure')}>
+        <i style={{ width: `${Math.min(100, ((deadline - tick) / 60_000) * 100)}%` }} /><small>{view.turn === view.seat ? tx('ok.seninSuren') : tx('ok.dusunuyor', { who: names[view.turn] })} · {tx('ok.sn', { n: Math.ceil((deadline - tick) / 1000) })}</small>
       </div>}
 
       <main>
@@ -273,8 +274,8 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
         {atik(view.seat, "k-alt-sag")}
         <div className="orta">
           {is101 && <div className="perler">
-            {view.melds.length + view.pairs.length === 0 && <p>{r?.folding ? 'Katlamalı' : 'Katlamasız'} · {assisted ? 'Yardımlı' : 'Yardımsız'} masa. Açmak için {needPoints} puan veya {needPairs} çift gerekir.</p>}
-            {view.melds.length + view.pairs.length > 0 && r?.folding && <p className="baraj">Açmak için {needPoints} puan{r.bestSeat != null ? ` · son açan ${names[r.bestSeat]} (${r.best})` : ''} veya {needPairs} çift</p>}
+            {view.melds.length + view.pairs.length === 0 && <p>{tx('ok.masaKural', { fold: r?.folding ? tx('ok.katlamali') : tx('ok.katlamasiz'), help: assisted ? tx('ok.yardimli') : tx('ok.yardimsiz'), p: needPoints, c: needPairs })}</p>}
+            {view.melds.length + view.pairs.length > 0 && r?.folding && <p className="baraj">{tx('ok.baraj', { p: needPoints, c: needPairs, last: r.bestSeat != null ? tx('ok.sonAcan', { who: names[r.bestSeat], n: r.best ?? 0 }) : '' })}</p>}
             {view.melds.map((m) => (
               <div className="per" key={`${m.seat}-${m.index}`} data-drop={`meld:${m.seat}:${m.index}`}
                 onClick={() => { if (selected && myTurn) send({ type: 'lay', tileId: selected, target: m.seat, meld: m.index }) }}>
@@ -284,40 +285,40 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
             {view.pairs.map((p, i) => <div className="per cift" key={i}>{p.tiles.map((t) => <Face key={t.id} tile={t} okey={view.okey} small />)}</div>)}
           </div>}
           <div className="yigin">
-            <button className={`cek${myTurn && !view.hasDrawn ? ' hedef' : ''}`} disabled={!myTurn || view.hasDrawn} {...pileHandlers('wall', myTurn && !view.hasDrawn)}><span className="kapali">{view.wall}</span><small>ÇEK</small></button>
-            <div><Face tile={view.indicator} okey={view.okey} /><small>GÖSTERGE</small></div>
-            {view.finishTile && <div className="biten"><Face tile={view.finishTile} okey={view.okey} /><small>BİTEN TAŞ</small></div>}
+            <button className={`cek${myTurn && !view.hasDrawn ? ' hedef' : ''}`} disabled={!myTurn || view.hasDrawn} {...pileHandlers('wall', myTurn && !view.hasDrawn)}><span className="kapali">{view.wall}</span><small>{tx('ok.cekEtiket')}</small></button>
+            <div><Face tile={view.indicator} okey={view.okey} /><small>{tx('ok.gosterge')}</small></div>
+            {view.finishTile && <div className="biten"><Face tile={view.finishTile} okey={view.okey} /><small>{tx('ok.bitenTas')}</small></div>}
           </div>
         </div>
         {view.result && <div className="sonuc">
-          <h3>{view.result.winner === null ? 'Taşlar bitti'
-            : view.result.winner === view.seat ? '🎉 Kazandın!'
-              : r?.partners && view.result.winner === rel(2) ? `🎉 Eşin ${names[view.result.winner]} bitirdi, takımınız kazandı!`
-                : `${names[view.result.winner]} kazandı`}</h3>
+          <h3>{view.result.winner === null ? tx('ok.taslarBitti')
+            : view.result.winner === view.seat ? tx('ok.kazandin')
+              : r?.partners && view.result.winner === rel(2) ? tx('ok.esinBitirdi', { who: names[view.result.winner] })
+                : tx('ok.kazandi', { who: names[view.result.winner] })}</h3>
           <ScoreTable names={names} hand={view.result.scores} totals={totals} partners={!!r?.partners} me={view.seat} />
-          <button onClick={next}>Yeni el</button>
+          <button onClick={next}>{tx('ok.yeniEl')}</button>
         </div>}
         {scoresOpen && totals && !view.result && <div className="sonuc">
-          <h3>Puan tablosu · {totals.hands} el</h3>
+          <h3>{tx('ok.puanTablosu', { n: totals.hands })}</h3>
           <ScoreTable names={names} totals={totals} partners={!!r?.partners} me={view.seat} />
-          <button onClick={() => setScoresOpen(false)}>Kapat</button>
+          <button onClick={() => setScoresOpen(false)}>{tx('ok.kapat')}</button>
         </div>}
       </main>
 
-      <p className={`ipucu${error || status || warn ? ' hata' : ''}`} role="status">{warn && !error && !status ? 'Bu taş masadaki bir pere işlenebilir. Yine de atmak için bir kez daha at. ' : ''}{bubbles.get(view.seat) && <span className="balon benim">{bubbles.get(view.seat)}</span>}{status || error || hint}</p>
+      <p className={`ipucu${error || status || warn ? ' hata' : ''}`} role="status">{warn && !error && !status ? tx('ok.islenebilir') : ''}{bubbles.get(view.seat) && <span className="balon benim">{bubbles.get(view.seat)}</span>}{status || error || hint}</p>
 
       <div className="araclar">
-        <button onClick={() => arrange(false)}>Seri diz</button>
-        <button onClick={() => arrange(true)}>Çift diz</button>
+        <button onClick={() => arrange(false)}>{tx('ok.seriDiz')}</button>
+        <button onClick={() => arrange(true)}>{tx('ok.ciftDiz')}</button>
         {is101 && !amOpen && <>
           <button className={`ana ${assisted ? (points >= needPoints ? 'yesil' : 'kirmizi') : ''}`} disabled={!myTurn || !view.hasDrawn || (assisted && points < needPoints) || openGroups.length === 0}
-            onClick={() => send({ type: 'open', melds: openGroups.map((m) => m.map((t) => t.id)) })}>{assisted ? `Aç · ${points}/${needPoints}` : 'Aç'}</button>
-          <button disabled={!myTurn || !view.hasDrawn || (assisted && pairs.length < needPairs)} onClick={() => send({ type: 'openPairs', pairs: (assisted ? pairs : groups.filter((g) => g.length === 2)).map((p) => p.map((t) => t.id)) })}>{assisted ? `Çift aç · ${pairs.length}/${needPairs}` : 'Çift aç'}</button>
+            onClick={() => send({ type: 'open', melds: openGroups.map((m) => m.map((t) => t.id)) })}>{assisted ? tx('ok.acSayac', { n: points, max: needPoints }) : tx('ok.ac')}</button>
+          <button disabled={!myTurn || !view.hasDrawn || (assisted && pairs.length < needPairs)} onClick={() => send({ type: 'openPairs', pairs: (assisted ? pairs : groups.filter((g) => g.length === 2)).map((p) => p.map((t) => t.id)) })}>{assisted ? tx('ok.ciftAcSayac', { n: pairs.length, max: needPairs }) : tx('ok.ciftAc')}</button>
         </>}
-        {is101 && amOpen && <label><input type="checkbox" checked={autoLay} onChange={(e) => setAutoLay(e.target.checked)} /> Otomatik işle</label>}
-        {is101 && amOpen && !autoLay && <button className="ana" disabled={!view.canLay} onClick={() => send({ type: 'autoLay' })}>İşle</button>}
-        {view.mustUse && <button onClick={() => send({ type: 'returnDiscard' })}>Geri bırak</button>}
-        {selected && myTurn && view.hasDrawn && <button className="ana" onClick={() => discard(selected)}>Taşı at</button>}
+        {is101 && amOpen && <label><input type="checkbox" checked={autoLay} onChange={(e) => setAutoLay(e.target.checked)} />{tx('ok.otomatik')}</label>}
+        {is101 && amOpen && !autoLay && <button className="ana" disabled={!view.canLay} onClick={() => send({ type: 'autoLay' })}>{tx('ok.isle')}</button>}
+        {view.mustUse && <button onClick={() => send({ type: 'returnDiscard' })}>{tx('ok.geriBirak')}</button>}
+        {selected && myTurn && view.hasDrawn && <button className="ana" onClick={() => discard(selected)}>{tx('ok.tasiAt')}</button>}
       </div>
 
       <div className="istaka" style={{ ['--cols' as string]: cols }}>
@@ -342,7 +343,7 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
       </div>}
 
       {online && chatOpen && <aside className="sohbet">
-        <div className="sohbet-bas"><b>Masa sohbeti</b><button onClick={() => setChatOpen(false)}>✕</button></div>
+        <div className="sohbet-bas"><b>{tx('ok.sohbet')}</b><button onClick={() => setChatOpen(false)}>✕</button></div>
         <ul>
           {chat.filter((line) => !hidden(line.seat)).map((line) => (
             <li key={`${line.at}-${line.seat}`} className={line.seat === view.seat ? 'ben' : ''}>
@@ -353,10 +354,10 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
           ))}
         </ul>
         <div className="hazir">{QUICK_LINES.map((q) => <button key={q} onClick={() => say(q)}>{q}</button>)}</div>
-        <div className="hazir emoji">{QUICK_EMOJI.map((q) => <button key={q} onClick={() => say(q)} aria-label={`${q} gönder`}>{q}</button>)}</div>
+        <div className="hazir emoji">{QUICK_EMOJI.map((q) => <button key={q} onClick={() => say(q)} aria-label={tx('ok.gonderEtiket', { q })}>{q}</button>)}</div>
         <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) say(text); setText('') }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Mesaj yaz…" />
-          <button>Gönder</button>
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder={tx('ok.mesaj')} />
+          <button>{tx('ok.gonder')}</button>
         </form>
       </aside>}
     </div>
@@ -373,10 +374,10 @@ function ScoreTable({ names, hand, totals, partners, me }: { names: string[]; ha
   const teamTotal = teamScores(total)
   return (
     <table className="puan-tablo">
-      <thead><tr><th>Oyuncu</th>{hand && <th>Bu el</th>}<th>Toplam{totals ? ` (${totals.hands})` : ''}</th></tr></thead>
+      <thead><tr><th>{tx('ok.oyuncu')}</th>{hand && <th>{tx('ok.buEl')}</th>}<th>{tx('ok.toplam')}{totals ? ` (${totals.hands})` : ''}</th></tr></thead>
       <tbody>
         {rows.map((seat) => <tr key={seat} className={seat === me ? 'ben' : ''}><td>{names[seat]}</td>{hand && <td>{hand[seat]}</td>}<td>{total[seat]}</td></tr>)}
-        {teams.map((team, t) => <tr key={`t${t}`} className="takim"><td>{team.includes(me) ? 'Senin takımın' : 'Rakip takım'}</td>{teamHand && <td>{teamHand[t]}</td>}<td>{teamTotal[t]}</td></tr>)}
+        {teams.map((team, t) => <tr key={`t${t}`} className="takim"><td>{team.includes(me) ? tx('ok.seninTakim') : tx('ok.rakipTakim')}</td>{teamHand && <td>{teamHand[t]}</td>}<td>{teamTotal[t]}</td></tr>)}
       </tbody>
     </table>
   )

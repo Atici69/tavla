@@ -98,3 +98,18 @@ describe('KVKK: verilerimi indir ve sil', () => {
     expect(await profileOf(db, me.id)).toBeNull()
   })
 })
+
+describe('Tavla rakibinin ortak kimliği', () => {
+  it('herkese açık Tavla kimliği ortak oyuncu kimliğine çevrilir; anahtar verilmez', async () => {
+    const db = memoryD1()
+    const token = tavlaToken()
+    const env = { DB: db, PROFILES: { idFromName: () => ({}) as DurableObjectId, get: () => ({ tokenOfPublicId: async (id: string) => (id === 'abcdefgh23' ? token : null) }) } }
+    const get = (id: string) => platformFetch(new Request(`https://x.test/api/platform/tavla-oyuncu?id=${id}`), env as never)
+    const ok = await get('abcdefgh23')
+    const text = await ok!.text()
+    expect(ok!.status).toBe(200)
+    expect(text).not.toContain(token)
+    expect(JSON.parse(text).id).toBe((await guestFor(db, '', token)).id)
+    expect((await get('bilinmeyen'))!.status).toBe(404)
+  })
+})

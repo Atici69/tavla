@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
+import { t as tx } from '../i18n'
 import { getBackgammonResult, type BackgammonState } from '../shared/engine'
 import { playSound } from './sound'
 
-const TYPES = { single: 'Tek oyun', gammon: 'Mars', backgammon: 'Katmerli mars' }
+const TYPES = { single: 'tv.tekOyun', gammon: 'tv.mars', backgammon: 'tv.katmerli' } as const
 
 interface Props {
   state: BackgammonState
@@ -26,26 +27,26 @@ export default function Result({ state, won, resigned, dropped, droppedPoints, c
   useEffect(() => { playSound(won ? 'win' : 'lose') }, [won])
   const result = getBackgammonResult(state, cube)
   const line = resigned
-    ? `Pes edildi · ${cube} puan`
+    ? tx('tv.pesEdildi', { n: cube })
     : dropped
-      ? `Katlama reddedildi · ${droppedPoints ?? 1} puan`
-      : result && `${TYPES[result.type]} · ${result.points} puan`
+      ? tx('tv.katlamaReddedildi', { n: droppedPoints ?? 1 })
+      : result && tx('tv.puan', { type: tx(TYPES[result.type]), n: result.points })
   return (
     <div className="sonuc-perde">
       <section className={`panel result ${won ? 'won' : ''}`} role="dialog" aria-modal="true" aria-labelledby="sonuc-baslik">
         {won && <div className="confetti" aria-hidden>{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.15}s` }} />)}</div>}
-        <h2 id="sonuc-baslik">{won ? '🏆 Kazandın!' : 'Bu el rakibin'}</h2>
+        <h2 id="sonuc-baslik">{won ? tx('tv.kazandin') : tx('tv.buElRakibin')}</h2>
         <p className="tur">{line}</p>
         {score && (
-          <div className="mac-skoru" aria-label={`Maç skoru: sen ${score.you}, ${score.rivalName} ${score.rival}`}>
+          <div className="mac-skoru" aria-label={tx('tv.macSkoru', { a: score.you, who: score.rivalName, b: score.rival })}>
             <span>{score.you}<small>{score.youName}</small></span>–<span>{score.rival}<small>{score.rivalName}</small></span>
           </div>
         )}
-        {rivalWants && !waiting && <p className="muted">Rakibin rövanş istiyor!</p>}
-        {rivalGone && <p className="muted">Rakibin masadan ayrıldı.</p>}
+        {rivalWants && !waiting && <p className="muted">{tx('tv.rovansIstiyor')}</p>}
+        {rivalGone && <p className="muted">{tx('tv.ayrildi')}</p>}
         <div className="row">
-          <button className="gold" disabled={waiting} onClick={onAgain}>{waiting ? 'Rakip bekleniyor…' : 'Rövanş'}</button>
-          <button className="ghost" onClick={onExit}>Lobiye dön</button>
+          <button className="gold" disabled={waiting} onClick={onAgain}>{waiting ? tx('tv.rakipBekleniyor') : tx('tv.rovans')}</button>
+          <button className="ghost" onClick={onExit}>{tx('tv.lobiyeDon')}</button>
         </div>
         {extra}
       </section>

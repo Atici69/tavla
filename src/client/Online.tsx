@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t as tx } from '../i18n'
 import { opponentOf, TURN_MS, type ClientMessage, type RoomView, type ServerMessage } from '../shared/room'
 import type { BackgammonPlayer } from '../shared/engine'
 import AdSlot from './AdSlot'
@@ -19,7 +20,7 @@ function TimerRing({ seconds }: { seconds: number }) {
   const length = 2 * Math.PI * r
   const left = Math.max(0, Math.min(1, seconds / (TURN_MS / 1000)))
   return (
-    <span className={`sure-halkasi${seconds <= 10 ? ' az' : ''}`} role="timer" aria-label={`${seconds} saniye kaldı`}>
+    <span className={`sure-halkasi${seconds <= 10 ? ' az' : ''}`} role="timer" aria-label={tx('tv.saniye', { n: seconds })}>
       <svg viewBox="0 0 40 40" aria-hidden><circle className="iz" cx="20" cy="20" r={r} /><circle className="dolu" cx="20" cy="20" r={r} strokeDasharray={length} strokeDashoffset={length * (1 - left)} /></svg>
       {seconds}
     </span>
@@ -44,11 +45,11 @@ function PlayerStrip({ seat, name, score, pips, online, turn, seconds, bubble, p
     <div className={`oyuncu-seridi ${place}${turn ? ' sira' : ''}`}>
       <span className={`avatar kucuk${you ? '' : ' rakip'}`} aria-hidden>{(name.trim()[0] ?? '?').toLocaleUpperCase('tr-TR')}</span>
       <div className="bilgi">
-        <b>{name}{you ? ' (sen)' : ''}</b>
-        <small><i className={`checker mini ${seat}`} /> {pips} pip{!online && ' · bağlantı yok'}</small>
+        <b>{name}{you ? tx('tv.sen') : ''}</b>
+        <small><i className={`checker mini ${seat}`} /> {pips} pip{!online && tx('tv.baglantiYok')}</small>
       </div>
-      {turn && seconds !== null ? <TimerRing seconds={seconds} /> : <span className={`durum-nokta${online ? '' : ' yok'}`} aria-label={online ? 'Çevrim içi' : 'Bağlantısı yok'} />}
-      <span className="skor" aria-label={`Skor ${score}`}>{score}</span>
+      {turn && seconds !== null ? <TimerRing seconds={seconds} /> : <span className={`durum-nokta${online ? '' : ' yok'}`} aria-label={online ? tx('tv.cevrimici') : tx('tv.baglantisiYok')} />}
+      <span className="skor" aria-label={tx('tv.skor', { n: score })}>{score}</span>
       {bubble && <span className="balon">{bubble}</span>}
     </div>
   )
@@ -158,10 +159,10 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
     const normal = document.title
     const show = () => {
       if (!document.hidden) return
-      document.title = '🎲 Sıra sende! · Tavla'
+      document.title = tx('tv.siraBaslik')
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try {
-          new Notification('Sıra sende 🎲', { body: 'Rakibin oynadı. Tavlaya dön.', tag: 'tavla-sira', icon: '/icon-192.png' })
+          new Notification(tx('tv.siraBildirim'), { body: tx('tv.siraGovde'), tag: 'tavla-sira', icon: '/icon-192.png' })
         } catch { /* bazı tarayıcılar sayfadan bildirime izin vermez */ }
       }
     }
@@ -194,10 +195,10 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
       <main className="stack-page">
         <section className="panel center">
           <h2>{fatal.message}</h2>
-          {fatal.replaced && <p className="muted">Aynı masa iki pencerede açılamaz. İstersen oyuna bu pencereden devam et.</p>}
+          {fatal.replaced && <p className="muted">{tx('tv.ikiPencere')}</p>}
           <div className="row">
-            {fatal.replaced && <button className="gold" onClick={() => { setFatal(null); setSession((n) => n + 1) }}>Bu pencerede devam et</button>}
-            <button className={fatal.replaced ? 'ghost' : 'gold'} onClick={onExit}>Lobiye dön</button>
+            {fatal.replaced && <button className="gold" onClick={() => { setFatal(null); setSession((n) => n + 1) }}>{tx('tv.buPencere')}</button>}
+            <button className={fatal.replaced ? 'ghost' : 'gold'} onClick={onExit}>{tx('tv.lobiyeDon')}</button>
           </div>
         </section>
       </main>
@@ -207,8 +208,8 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
     return (
       <main className="stack-page">
         <section className="panel center" role="status">
-          <p><span className="spin" aria-hidden /> {attempt > 0 ? `Masaya bağlanılamadı, yeniden deneniyor (${attempt}. deneme)…` : 'Masaya bağlanılıyor…'}</p>
-          <button className="ghost" onClick={onExit}>Vazgeç</button>
+          <p><span className="spin" aria-hidden /> {attempt > 0 ? tx('tv.yenidenDeneniyor', { n: attempt }) : tx('tv.baglaniyor')}</p>
+          <button className="ghost" onClick={onExit}>{tx('tv.vazgec')}</button>
         </section>
       </main>
     )
@@ -218,15 +219,15 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
     return (
       <main className="stack-page">
         <section className="panel center">
-          <h2>Masan hazır</h2>
-          <p>Bu linki arkadaşına gönder. Açtığı anda oyun başlar.</p>
+          <h2>{tx('tv.masanHazir')}</h2>
+          <p>{tx('tv.linkGonder')}</p>
           <code className="link">{link}</code>
           <div className="row">
-            <a className="gold whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`Gel tavla atalım! ${link}`)}`} target="_blank" rel="noreferrer">WhatsApp'tan gönder</a>
-            <button className="ghost" onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}>{copied ? 'Kopyalandı ✓' : 'Linki kopyala'}</button>
+            <a className="gold whatsapp" href={`https://wa.me/?text=${encodeURIComponent(tx('tv.davetMetni', { link }))}`} target="_blank" rel="noreferrer">{tx('tv.whatsapp')}</a>
+            <button className="ghost" onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}>{copied ? tx('tv.kopyalandi') : tx('tv.linkKopyala')}</button>
           </div>
-          <p className="muted" role="status"><span className="spin" aria-hidden /> Rakip bekleniyor… Masa kodu: <b>{code}</b></p>
-          <button className="ghost" onClick={onExit}>Vazgeç</button>
+          <p className="muted" role="status"><span className="spin" aria-hidden />{tx('tv.rakipBekleniyorKod')}<b>{code}</b></p>
+          <button className="ghost" onClick={onExit}>{tx('tv.vazgec')}</button>
         </section>
         <AdSlot place="lobi" />
       </main>
@@ -235,7 +236,7 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
 
   const you = room.you
   const rival = opponentOf(you)
-  const rivalName = room.names[rival] ?? 'Rakip'
+  const rivalName = room.names[rival] ?? tx('tv.rakip')
   const bubbles = recentBySeat(room.messages, Math.max(clock, chatClock))
   const current = room.game
   const seconds = room.deadline ? Math.max(0, Math.ceil((room.deadline - (clock + offset.current)) / 1000)) : null
@@ -246,63 +247,63 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
   const undoAsk = room.undoRequest !== null && room.undoRequest !== you
   const undoMine = room.undoRequest === you
   const frozen = !!room.doubleOffered || !!room.undoRequest
-  const cubeOwner = room.cube.owner === 'center' ? 'ortada' : room.cube.owner === you ? 'sende' : 'rakipte'
+  const cubeOwner = room.cube.owner === 'center' ? tx('tv.ortada') : room.cube.owner === you ? tx('tv.sende') : tx('tv.rakipte')
   const rivalId = room.ids?.[rival] ?? null
   const trail = room.lastTurn && room.lastTurn.by === rival && current.currentPlayer === you ? room.lastTurn.moves : []
   const rivalPassed = room.lastTurn?.by === rival && room.lastTurn.moves.length === 0 && current.currentPlayer === you && !current.winner
-  const statusLine = error || (current.winner ? 'Oyun bitti'
-    : room.opening && current.currentPlayer === you ? `Açılış zarı ${room.opening[0]}-${room.opening[1]}: ilk sen oynuyorsun`
-    : rivalPassed ? `${rivalName} oynayamadı, sıra sende`
-    : current.currentPlayer === you ? (current.dice.length ? 'Sıra sende: pulunu seç' : 'Sıra sende: zar at') : `${rivalName} oynuyor…`)
+  const statusLine = error || (current.winner ? tx('tv.oyunBitti')
+    : room.opening && current.currentPlayer === you ? tx('tv.acilis', { a: room.opening[0], b: room.opening[1] })
+    : rivalPassed ? tx('tv.oynayamadi', { who: rivalName })
+    : current.currentPlayer === you ? (current.dice.length ? tx('tv.pulSec') : tx('tv.zarAt')) : tx('tv.oynuyor', { who: rivalName }))
 
   return (
     <main className="play">
       <div className="masa-ust">
-        <button className="ikon-dugme" onClick={() => setMenu(true)} aria-label="Masa menüsü">☰</button>
+        <button className="ikon-dugme" onClick={() => setMenu(true)} aria-label={tx('tv.masaMenusu')}>☰</button>
         <div className="bosluk"><PlayTimer play={play} /></div>
-        <span className="kup" title="Katlama küpü"><b>×{room.cube.value}</b>{cubeOwner}</span>
+        <span className="kup" title={tx('tv.kup')}><b>×{room.cube.value}</b>{cubeOwner}</span>
       </div>
 
       <PlayerStrip place="ust-oyuncu" seat={rival} name={rivalName} score={room.score[rival]} online={room.online[rival]}
         pips={pipCount(current.points, current.bar[rival], rival)} turn={current.currentPlayer === rival && !current.winner}
         seconds={seconds} bubble={bubbles.get(rival)} />
 
-      {!connected && <p className="baglanti-uyari" role="alert"><span className="spin" aria-hidden />Bağlantı koptu, yeniden bağlanılıyor{attempt > 1 ? ` (${attempt}. deneme)` : ''}…</p>}
+      {!connected && <p className="baglanti-uyari" role="alert"><span className="spin" aria-hidden />{tx('tv.koptu', { n: attempt > 1 ? tx('tv.deneme', { n: attempt }) : '' })}</p>}
       {connected && !room.online[rival] && !current.winner && (
-        <p className="baglanti-uyari rakip" role="status">{rivalName} bağlantısını kaybetti. Süresi dolarsa hamlesini bilgisayar oynar.</p>
+        <p className="baglanti-uyari rakip" role="status">{tx('tv.rakipKopti', { who: rivalName })}</p>
       )}
       {rivalDoubled && (
-        <section className="bildirim" role="alertdialog" aria-label="Katlama önerisi">
-          <span>{rivalName} katlamayı önerdi: ×{room.cube.value * 2}</span>
-          <small className="muted">Kabul edersen el {room.cube.value * 2} puan değerinde olur. Reddedersen {room.cube.value} puanı rakip alır.</small>
+        <section className="bildirim" role="alertdialog" aria-label={tx('tv.katlamaOnerisi')}>
+          <span>{tx('tv.katlamaOnerdi', { who: rivalName, n: room.cube.value * 2 })}</span>
+          <small className="muted">{tx('tv.katlamaAciklama', { n: room.cube.value * 2, m: room.cube.value })}</small>
           <div className="row">
-            <button className="gold" onClick={() => send({ type: 'take' })}>Kabul et</button>
-            <button className="ghost" onClick={() => send({ type: 'drop' })}>Reddet</button>
+            <button className="gold" onClick={() => send({ type: 'take' })}>{tx('tv.kabul')}</button>
+            <button className="ghost" onClick={() => send({ type: 'drop' })}>{tx('tv.reddet')}</button>
           </div>
         </section>
       )}
-      {room.doubleOffered === you && <p className="bildirim" role="status">Katlama önerdin, rakip yanıtlıyor…</p>}
+      {room.doubleOffered === you && <p className="bildirim" role="status">{tx('tv.katlamaOnerdin')}</p>}
       {undoAsk && (
-        <section className="bildirim" role="alertdialog" aria-label="Geri alma isteği">
-          <span>{rivalName} hamlesini geri almak istiyor</span>
+        <section className="bildirim" role="alertdialog" aria-label={tx('tv.geriAlmaIstegi')}>
+          <span>{tx('tv.geriAlmakIstiyor', { who: rivalName })}</span>
           <div className="row">
-            <button className="gold" onClick={() => send({ type: 'undo-answer', accept: true })}>Kabul et</button>
-            <button className="ghost" onClick={() => send({ type: 'undo-answer', accept: false })}>Reddet</button>
+            <button className="gold" onClick={() => send({ type: 'undo-answer', accept: true })}>{tx('tv.kabul')}</button>
+            <button className="ghost" onClick={() => send({ type: 'undo-answer', accept: false })}>{tx('tv.reddet')}</button>
           </div>
         </section>
       )}
       {undoMine && (
         <section className="bildirim" role="status">
-          <span>Geri alma isteği gönderildi, rakip yanıtlıyor…</span>
-          <button className="ghost" onClick={() => send({ type: 'undo-answer', accept: false })}>İsteği iptal et</button>
+          <span>{tx('tv.geriAlmaGonderildi')}</span>
+          <button className="ghost" onClick={() => send({ type: 'undo-answer', accept: false })}>{tx('tv.istekIptal')}</button>
         </section>
       )}
 
       <Board state={current} you={you} canPlay={connected && !frozen} lastMoves={trail}
-        diceNote={room.opening && current.dice.length === 2 && current.dice[0] === room.opening[0] ? 'Açılış zarı' : undefined}
+        diceNote={room.opening && current.dice.length === 2 && current.dice[0] === room.opening[0] ? tx('tv.acilisZari') : undefined}
         onRoll={() => send({ type: 'roll' })} onMove={(move) => send({ type: 'move', move })} onPass={() => send({ type: 'pass' })} />
 
-      <PlayerStrip place="alt-oyuncu" seat={you} name={room.names[you] ?? 'Sen'} score={room.score[you]} online={connected} you
+      <PlayerStrip place="alt-oyuncu" seat={you} name={room.names[you] ?? tx('tv.senAd')} score={room.score[you]} online={connected} you
         pips={pipCount(current.points, current.bar[you], you)} turn={current.currentPlayer === you && !current.winner}
         seconds={seconds} bubble={bubbles.get(you)} />
 
@@ -310,9 +311,9 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
         <p className="status" role="status">{statusLine}</p>
         {!current.winner && (
           <div className="eylem-cubugu">
-            {canDouble && <button className="gold" onClick={() => send({ type: 'double' })}>Katla ×{room.cube.value * 2}</button>}
-            {room.canUndo && <button className="ghost" onClick={() => send({ type: 'undo' })}>↶ Geri al</button>}
-            <Chat messages={room.messages} you={you} rival={rivalName} connected={connected} onSay={(text) => send({ type: 'say', text })} />
+            {canDouble && <button className="gold" onClick={() => send({ type: 'double' })}>{tx('tv.katla', { n: room.cube.value * 2 })}</button>}
+            {room.canUndo && <button className="ghost" onClick={() => send({ type: 'undo' })}>{tx('tv.geriAl')}</button>}
+            <Chat messages={room.messages} you={you} rival={rivalName} connected={connected} onSay={(text) => send({ type: 'say', text })} rivalId={room.ids[rival]} code={code} />
           </div>
         )}
       </div>
@@ -321,24 +322,24 @@ export default function Online({ code, name, create, onExit, onSettings }: { cod
         <Result state={current} won={current.winner === you} resigned={room.resigned !== null}
           dropped={room.dropped !== null} droppedPoints={room.cube.value} cube={room.cube.value}
           waiting={room.rematch.includes(you)} rivalWants={room.rematch.includes(rival)} rivalGone={!room.online[rival]}
-          score={{ you: room.score[you], rival: room.score[rival], youName: 'Sen', rivalName }}
+          score={{ you: room.score[you], rival: room.score[rival], youName: tx('tv.senAd'), rivalName }}
           onAgain={() => send({ type: 'rematch' })} onExit={onExit}
           extra={<>
-            {rivalId && !isFriend(rivalId) && !friendAdded && <button className="ghost chip" onClick={() => { addFriend(rivalId, rivalName); setFriendAdded(true) }}>+ {rivalName} arkadaş ekle</button>}
-            {friendAdded && <p className="muted">{rivalName} arkadaş listene eklendi.</p>}
+            {rivalId && !isFriend(rivalId) && !friendAdded && <button className="ghost chip" onClick={() => { addFriend(rivalId, rivalName); setFriendAdded(true) }}>{tx('tv.arkadasEkle', { who: rivalName })}</button>}
+            {friendAdded && <p className="muted">{tx('tv.arkadasEklendi', { who: rivalName })}</p>}
             <AdSlot place="oyun" />
           </>} />
       )}
 
       {menu && (
         <div className="perde" onClick={() => setMenu(false)}>
-          <section className="sayfa-alt" role="dialog" aria-modal="true" aria-label="Masa menüsü" onClick={(e) => e.stopPropagation()}>
-            <div className="bolum-basligi"><h2>Masa {code}</h2><button className="ikon-dugme" onClick={() => setMenu(false)} aria-label="Kapat">✕</button></div>
+          <section className="sayfa-alt" role="dialog" aria-modal="true" aria-label={tx('tv.masaMenusu')} onClick={(e) => e.stopPropagation()}>
+            <div className="bolum-basligi"><h2>{tx('tv.masa', { code })}</h2><button className="ikon-dugme" onClick={() => setMenu(false)} aria-label={tx('tv.kapat')}>✕</button></div>
             <div className="menu-listesi">
-              <button className="ghost" onClick={() => { setMenu(false); onSettings() }}>⚙ Ayarlar (ses, animasyon, tema)</button>
-              <button className="ghost" onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}>🔗 {copied ? 'Link kopyalandı' : 'Masa linkini kopyala'}</button>
-              {!current.winner && <button className="ghost" onClick={() => { if (confirm('Pes etmek istediğine emin misin? Rakip bu eli kazanır.')) { send({ type: 'resign' }); setMenu(false) } }}>🏳 Pes et</button>}
-              <button className="ghost" onClick={onExit}>🚪 Masadan çık</button>
+              <button className="ghost" onClick={() => { setMenu(false); onSettings() }}>{tx('tv.ayarlar')}</button>
+              <button className="ghost" onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}>🔗 {copied ? tx('tv.linkKopyalandi') : tx('tv.masaLinki')}</button>
+              {!current.winner && <button className="ghost" onClick={() => { if (confirm(tx('tv.pesOnay'))) { send({ type: 'resign' }); setMenu(false) } }}>{tx('tv.pesEt')}</button>}
+              <button className="ghost" onClick={onExit}>{tx('tv.masadanCik')}</button>
             </div>
           </section>
         </div>
