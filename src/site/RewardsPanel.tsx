@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { formatNumber, t } from '../i18n'
+import type { MessageKey } from '../i18n/tr'
 import { WHEEL } from './rewards'
 import type { ProfileApi } from './profile'
 import './rewards.css'
 
-const tl = (n: number) => n.toLocaleString('tr-TR')
+const tl = (n: number) => formatNumber(n)
+const QUEST_KEY: Record<string, MessageKey> = { el3: 'rw.q.el3', kazan1: 'rw.q.kazan1', dk10: 'rw.q.dk10' }
 
 /** Günlük bonus, çark, görevler, seviye ve (dönemindeyse) yılbaşı hediyesi. */
 export default function RewardsPanel({ api }: { api: ProfileApi }) {
@@ -13,7 +16,7 @@ export default function RewardsPanel({ api }: { api: ProfileApi }) {
   const [won, setWon] = useState<number | null>(null)
   const [busy, setBusy] = useState('')
 
-  if (offline && !profile) return <p className="odul-not">Ödüller şu an yüklenemedi. Sayfayı yenileyip tekrar dene.</p>
+  if (offline && !profile) return <p className="odul-not">{t('rw.yuklenemedi')}</p>
   if (!profile) return <div className="oduller yukleniyor" aria-busy="true" />
 
   const act = async (name: string, run: () => Promise<unknown>) => { setBusy(name); await run(); setBusy('') }
@@ -35,54 +38,54 @@ export default function RewardsPanel({ api }: { api: ProfileApi }) {
   return (
     <div className="oduller">
       <div className="odul-kart bonus">
-        <h3>🎁 Günlük bonus</h3>
+        <h3>{t('rw.bonus')}</h3>
         {profile.bonusReady
-          ? <><p>Bugün <b>+{tl(profile.bonusNext)}</b> çip seni bekliyor. Her gün gelirsen artar.</p>
-            <button disabled={busy === 'bonus'} onClick={() => void act('bonus', api.bonus)}>+{tl(profile.bonusNext)} çipi al</button></>
-          : <><p>Bugünkü bonusu aldın{profile.streak ? ` (${profile.streak}. gün)` : ''}. Yarın <b>+{tl(profile.bonusNext)}</b>.</p>
-            <button disabled>Yarın gel</button></>}
+          ? <><p>{t('rw.bonusHazir', { n: `+${tl(profile.bonusNext)}` })}</p>
+            <button disabled={busy === 'bonus'} onClick={() => void act('bonus', api.bonus)}>{t('rw.bonusAl', { n: tl(profile.bonusNext) })}</button></>
+          : <><p>{t('rw.bonusAldin', { streak: profile.streak ? t('rw.gun', { n: profile.streak }) : '', n: `+${tl(profile.bonusNext)}` })}</p>
+            <button disabled>{t('rw.yarinGel')}</button></>}
       </div>
 
       <div className="odul-kart cark-kart">
-        <h3>🎡 Şans çarkı</h3>
+        <h3>{t('rw.cark')}</h3>
         <div className="cark-alan">
           <div className="cark-ok" />
           <div className="cark" style={{ transform: `rotate(${turn}deg)` }}>
-            {WHEEL.map((w, i) => <span key={i} style={{ transform: `rotate(${i * (360 / WHEEL.length) + 180 / WHEEL.length}deg)` }}><b>{w.chips >= 1000 ? `${w.chips / 1000}B` : w.chips}</b></span>)}
+            {WHEEL.map((w, i) => <span key={i} style={{ transform: `rotate(${i * (360 / WHEEL.length) + 180 / WHEEL.length}deg)` }}><b>{w.chips >= 1000 ? t('rw.binKisa', { n: w.chips / 1000 }) : w.chips}</b></span>)}
           </div>
         </div>
-        {won !== null && <p className="cark-sonuc">+{tl(won)} çip kazandın! 🎉</p>}
-        <button disabled={!profile.wheelReady || spinning} onClick={() => void spin()}>{spinning ? 'Dönüyor…' : profile.wheelReady ? 'Çarkı çevir' : 'Yarın tekrar çevir'}</button>
+        {won !== null && <p className="cark-sonuc">{t('rw.carkKazandin', { n: tl(won) })}</p>}
+        <button disabled={!profile.wheelReady || spinning} onClick={() => void spin()}>{spinning ? t('rw.donuyor') : profile.wheelReady ? t('rw.cevir') : t('rw.yarinCevir')}</button>
       </div>
 
       <div className="odul-kart gorev">
-        <h3>✅ Günlük görevler</h3>
+        <h3>{t('rw.gorevler')}</h3>
         <ul>
           {profile.quests.map((q) => (
             <li key={q.id} className={q.done ? 'bitti' : ''}>
-              <span>{q.done ? '✓ ' : ''}{q.title}</span><b>+{tl(q.reward)}</b>
+              <span>{q.done ? '✓ ' : ''}{QUEST_KEY[q.id] ? t(QUEST_KEY[q.id]) : q.title}</span><b>+{tl(q.reward)}</b>
               <i style={{ width: `${(q.progress / q.goal) * 100}%` }} />
             </li>
           ))}
         </ul>
-        <p className="odul-not">Online masalarda oynadıkça dolar, ödül kendiliğinden eklenir.</p>
+        <p className="odul-not">{t('rw.gorevNot')}</p>
       </div>
 
       <div className="odul-kart seviye">
-        <h3>⭐ Seviye {level}</h3>
+        <h3>{t('rw.seviye', { n: level })}</h3>
         <div className="xp"><i style={{ width: `${pct}%` }} /></div>
-        <p>{tl(xp - profile.levelFrom)} / {tl(profile.levelTo - profile.levelFrom)} puan. Seviye {level + 1} olunca <b>+{tl((level + 1) * 500)}</b> çip.</p>
-        <p className="odul-not">Oynanan el 10, kazanılan el 30 puan.</p>
+        <p>{t('rw.seviyeIlerleme', { a: tl(xp - profile.levelFrom), b: tl(profile.levelTo - profile.levelFrom), next: level + 1, chips: `+${tl((level + 1) * 500)}` })}</p>
+        <p className="odul-not">{t('rw.seviyeNot')}</p>
       </div>
 
       {profile.newYear.theme && (
         <div className="odul-kart yilbasi">
-          <h3>🎄 Yılbaşı hediyesi</h3>
+          <h3>{t('rw.yilbasi')}</h3>
           {profile.newYear.claimed
-            ? <p>Hediyeni aldın. Mutlu yıllar! 🎉</p>
+            ? <p>{t('rw.hediyeAldin')}</p>
             : profile.newYear.giftOpen
-              ? <><p><b>+{tl(profile.newYear.chips)}</b> çip yılbaşı hediyesi açık.</p><button disabled={busy === 'gift'} onClick={() => void act('gift', api.gift)}>Hediyeyi al</button></>
-              : <p>31 Aralık ve 1 Ocak'ta giren herkese <b>+{tl(profile.newYear.chips)}</b> çip.</p>}
+              ? <><p>{t('rw.hediyeAcik', { n: `+${tl(profile.newYear.chips)}` })}</p><button disabled={busy === 'gift'} onClick={() => void act('gift', api.gift)}>{t('rw.hediyeAl')}</button></>
+              : <p>{t('rw.hediyeNot', { n: `+${tl(profile.newYear.chips)}` })}</p>}
         </div>
       )}
     </div>

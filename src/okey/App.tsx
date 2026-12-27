@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { t as tx } from '../i18n'
+import type { MessageKey } from '../i18n/tr'
 import Table from './table/Table'
 import Lobby from './table/Lobby'
 import type { Online } from './table/useTable'
@@ -13,9 +15,9 @@ import './page.css'
 
 type GameKey = 'okey' | '101'
 
-const games: { key: GameKey; name: string; subtitle: string }[] = [
-  { key: 'okey', name: 'Klasik Okey', subtitle: 'Taşlarını diz, okeyi yakala, eli bitir.' },
-  { key: '101', name: '101 Okey', subtitle: '101 ile aç, perlerini işle.' },
+const games: { key: GameKey; name: MessageKey; subtitle: MessageKey }[] = [
+  { key: 'okey', name: 'oyun.okey', subtitle: 'ok.okeyAlt' },
+  { key: '101', name: 'oyun.101', subtitle: 'ok.101Alt' },
 ]
 
 function App() {
@@ -48,16 +50,16 @@ function App() {
         <div className="oyun-sekme" role="tablist">
           {games.map((g) => (
             <button key={g.key} role="tab" aria-selected={game === g.key} className={game === g.key ? 'secili' : ''} onClick={() => choose(g.key)}>
-              <b>{g.name}</b><small>{g.subtitle}</small>
+              <b>{tx(g.name)}</b><small>{tx(g.subtitle)}</small>
             </button>
           ))}
         </div>
         <Lobby key={game} kind={game} chips={api.profile?.chips ?? null} autoQuick={quick}
           onPlay={(online, rules) => { if (online) history.replaceState(null, '', `?oyun=${game}&masa=${online.code}`); setTable({ kind: game, online, rules }) }} />
-        <section className="blok"><h2>Ödüllerin</h2><RewardsPanel api={api} /></section>
+        <section className="blok"><h2>{tx('ui.odullerin')}</h2><RewardsPanel api={api} /></section>
         <section className="blok"><WeeklyBoard /></section>
       </main>
-      <footer className="okey-alt">Gerçek parayla bahis yoktur; çipler oyun içidir, satın alınamaz ve paraya çevrilemez. · <a href="/gizlilik.html">Gizlilik</a></footer>
+      <footer className="okey-alt">{tx('ui.altBilgi')} · <a href="/gizlilik.html">{tx('ui.gizlilik')}</a></footer>
     </div>
   )
 }
