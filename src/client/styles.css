@@ -103,3 +103,5 @@ input{width:min(100%,280px);text-align:center}
 .topnav{position:relative;display:flex;justify-content:center;align-items:center}
 .topnav .back{position:absolute;left:0;top:4px;color:var(--accent);text-decoration:none;font-weight:700;font-size:14px;padding:4px 8px;border-radius:8px}
 .topnav .back:hover{background:rgba(0,0,0,.06)}
+.ad-satiri{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.center-text{text-align:center}

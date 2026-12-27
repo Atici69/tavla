@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Table from './table/Table'
 import Lobby from './table/Lobby'
+import AccountButton from '../site/AccountButton'
 import type { Online } from './table/useTable'
 import {
   ArrowRight, Bell, ChevronDown, CircleHelp, Crown, Gamepad2, Gem,
@@ -94,7 +95,7 @@ function App() {
             <button className="icon-button search-button" aria-label="Ara" onClick={() => setNotice('Arama özelliği yakında açılacak.')}><Search size={18} /></button>
             <button className="icon-button notification-button" aria-label="Bildirimler" onClick={() => setNotice('Yeni bildirimin yok.')}><Bell size={18} /><i /></button>
             <div className="top-divider" />
-            <button className="profile-chip" onClick={() => setNotice('Misafir hesabıyla geziniyorsun. Kayıt ve giriş yakında açılacak.')}><span className="avatar">M</span><span className="profile-name">Misafir oyuncu<small>Hesap oluştur</small></span><ChevronDown size={15} /></button>
+            <AccountButton />
           </div>
         </header>
 

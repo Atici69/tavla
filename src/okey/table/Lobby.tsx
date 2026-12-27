@@ -4,6 +4,8 @@ import { DAILY_BONUS, STAKES, type Profile } from '../shared/protocol'
 import { playerName, playerToken, setPlayerName, tableCode } from './player'
 import type { Online } from './useTable'
 import './lobby.css'
+import SalonBrowser from '../../site/SalonBrowser'
+import AccountButton from '../../site/AccountButton'
 
 export default function Lobby({ kind, onPlay, onClose }: { kind: Kind; onPlay: (online: Online | null) => void; onClose: () => void }) {
   const [name, setName] = useState(playerName)
@@ -26,10 +28,12 @@ export default function Lobby({ kind, onPlay, onClose }: { kind: Kind; onPlay: (
     <div className="lobi" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}>
         <h2>{kind === '101' ? '101 Okey' : 'Klasik Okey'} <button onClick={onClose}>✕</button></h2>
-        <label>Adın <input value={name} maxLength={16} onChange={(e) => rename(e.target.value)} /></label>
+        <div className="lobi-ust"><label>Adın <input value={name} maxLength={16} onChange={(e) => rename(e.target.value)} /></label><AccountButton compact /></div>
         {profile && <p className="cip">🪙 {profile.chips.toLocaleString('tr-TR')} çip
           {profile.bonusReady && <button onClick={() => void load('/api/okey/bonus')}>Günlük +{DAILY_BONUS}</button>}</p>}
-        <h3>Online masa aç</h3>
+        <h3>Salonlar</h3>
+        {offline ? <p>Online sunucuya ulaşılamıyor.</p> : <SalonBrowser game={kind} dark onSit={(code, salon) => onPlay({ code, stake: salon.stake })} />}
+        <h3>Arkadaşınla özel masa aç</h3>
         {offline ? <p>Online sunucuya ulaşılamıyor. Bilgisayara karşı oynayabilirsin.</p> : <div className="bahis">
           {STAKES.map((stake) => <button key={stake} disabled={!profile || profile.chips < stake} onClick={() => onPlay({ code: tableCode(), stake })}>🪙 {stake}<small>kazanan {stake * 4}</small></button>)}
         </div>}

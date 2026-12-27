@@ -5,13 +5,17 @@ import {
 } from '../src/shared/room'
 import type { BackgammonPlayer } from '../src/shared/engine'
 import { okeyFetch, type OkeyEnv } from './okey'
+import { accountFetch, type AccountEnv } from './accounts'
+import { reportTable, salonFetch } from './salons'
 import { siteFetch, type SiteEnv } from './site'
 import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
 
 export { OkeyProfiles, OkeyTable } from './okey'
 export { SiteStore } from './site'
+export { SalonDirectory } from './salons'
+export { AccountStore } from './accounts'
 
-interface Env extends OkeyEnv, SiteEnv {
+interface Env extends OkeyEnv, SiteEnv, AccountEnv {
   ROOMS: DurableObjectNamespace<Room>
   STATS: DurableObjectNamespace<Stats>
   PROFILES: DurableObjectNamespace<Profiles>
@@ -175,6 +179,8 @@ export class Room extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket gerekli', { status: 426 })
     if (this.ctx.getWebSockets().length >= 6) return new Response('Oda dolu', { status: 429 })
+    const code = new URL(request.url).pathname.split('/')[2] ?? ''
+    if (/^[A-Z2-9]{6}$/.test(code)) await this.ctx.storage.put('code', code)
     const [client, server] = Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(server)
     return new Response(null, { status: 101, webSocket: client })
@@ -198,6 +204,20 @@ export class Room extends DurableObject<Env> {
       const seat = this.seatOf(socket)
       if (seat) this.send(socket, { type: 'state', room: viewFor(room, seat, online) })
     }
+    this.ctx.waitUntil(this.report(room, online))
+  }
+
+  private lastReport = ''
+  /** Salon listesindeki doluluk; yalnızca değişince bildirilir. */
+  private async report(room: RoomData, online: Record<BackgammonPlayer, boolean>) {
+    const code = await this.ctx.storage.get<string>('code')
+    if (!code) return
+    const players = (['white', 'black'] as const).flatMap((s) => (room.seats[s] && online[s] ? [room.seats[s]!.name] : []))
+    const playing = Boolean(room.game && !room.game.winner)
+    const signature = JSON.stringify([players, playing])
+    if (signature === this.lastReport) return
+    this.lastReport = signature
+    await reportTable(this.env, { game: 'tavla', code, players, playing })
   }
 
   /** Keeps the room alive, and rings at the turn deadline when a game is running. */
@@ -291,7 +311,9 @@ export default {
     const url = new URL(request.url)
     // Eski alt alan adından gelenler tek siteye yönlendirilir.
     if (url.hostname === 'okey.ultraentegre.site') return Response.redirect(`https://ultraentegre.site/okey/${url.search}`, 301)
-    const own = (await okeyFetch(request, env)) ?? (await siteFetch(request, env))
+    // Giriş çerezleri ve Google/Facebook dönüş adresi tek alan adında olsun.
+    if (url.hostname === 'www.ultraentegre.site') return Response.redirect(`https://ultraentegre.site${url.pathname}${url.search}`, 301)
+    const own = (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
     if (own) return own
     if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })

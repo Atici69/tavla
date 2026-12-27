@@ -24,4 +24,26 @@ describe('masa akışı', () => {
     const match = createMatch('okey')
     expect(() => apply(match, 1, { type: 'drawWall' })).toThrow()
   })
+
+  it('her koltuğun attığı taş kendi önünde görünür', () => {
+    let match = createMatch('okey')
+    const first = viewFor(match, 0).hand[0]
+    match = apply(match, 0, { type: 'discard', tileId: first.id })
+    expect(viewFor(match, 2).thrown[0]?.id).toBe(first.id)
+    expect(viewFor(match, 2).thrown[1]).toBeNull()
+    match = botTurn(match)
+    const view = viewFor(match, 0)
+    expect(view.thrown[1]).not.toBeNull()
+  })
+
+  it.each(['okey', '101'] as Kind[])('%s: eli bitiren taş ortada gösterilir, kazananın atığında değil', (kind) => {
+    for (let game = 0; game < 6; game += 1) {
+      let match = createMatch(kind)
+      for (let turn = 0; turn < 200 && !match.game.finished; turn += 1) match = botTurn(match)
+      const view = viewFor(match, 0)
+      const winner = view.result?.winner
+      if (winner === null || winner === undefined || !view.finishTile) continue
+      expect(view.thrown[winner]?.id).not.toBe(view.finishTile.id)
+    }
+  }, 60000)
 })

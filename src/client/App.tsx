@@ -4,11 +4,13 @@ import Learn from './Learn'
 import Online from './Online'
 import Quick from './Quick'
 import Solo from './Solo'
+import SalonBrowser from '../site/SalonBrowser'
+import AccountButton from '../site/AccountButton'
 import { load, playerToken, roomCode, save } from './storage'
 
 const codeFromUrl = () => new URLSearchParams(location.search).get('oda')?.toUpperCase().match(/^[A-Z2-9]{6}$/)?.[0] ?? ''
 
-type Screen = { kind: 'home' } | { kind: 'solo' } | { kind: 'learn' } | { kind: 'quick' } | { kind: 'online'; code: string; create: boolean }
+type Screen = { kind: 'home' } | { kind: 'salons' } | { kind: 'solo' } | { kind: 'learn' } | { kind: 'quick' } | { kind: 'online'; code: string; create: boolean }
 
 interface Row { name: string; wins: number; losses: number; points: number; rating: number }
 
@@ -52,6 +54,15 @@ export default function App() {
     <div className="app">
       <nav className="topnav"><a className="back" href="/">‹ Oyunlar</a><button className="logo" onClick={home}>⚄ TAVLA</button></nav>
       {screen.kind === 'solo' && <Solo onExit={home} />}
+      {screen.kind === 'salons' && (
+        <main className="stack-page">
+          <section className="panel">
+            <h2 className="center-text">Salonlar</h2>
+            <SalonBrowser game="tavla" onSit={(code) => play(code, true)} />
+          </section>
+          <button className="ghost" onClick={home}>← Ana ekran</button>
+        </main>
+      )}
       {screen.kind === 'learn' && <Learn onExit={home} />}
       {screen.kind === 'quick' && <Quick name={name || 'Oyuncu'} onPaired={paired} onExit={home} />}
       {screen.kind === 'online' && <Online code={screen.code} create={screen.create} name={name || 'Oyuncu'} onExit={home} />}
@@ -60,11 +71,12 @@ export default function App() {
           <section className="panel center hero">
             <h1>{invite ? 'Arkadaşın seni masaya çağırdı' : <>Linki gönder,<br /><em>tavlayı aç.</em></>}</h1>
             <p>Üyelik yok, indirme yok.</p>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Adın" aria-label="Adın" />
+            <div className="ad-satiri"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Adın" aria-label="Adın" /><AccountButton compact /></div>
             {invite
               ? <button className="gold big" onClick={() => play(invite, false)}>Masaya otur</button>
               : <>
-                  <button className="gold big" onClick={() => play(roomCode(), true)}>Arkadaşınla oyna</button>
+                  <button className="gold big" onClick={() => { save('tavla-name', name); setScreen({ kind: 'salons' }) }}>🏛️ Salonlara gir</button>
+                  <button className="ghost" onClick={() => play(roomCode(), true)}>Arkadaşınla oyna</button>
                   <button className="ghost" onClick={() => { save('tavla-name', name); setScreen({ kind: 'quick' }) }}>⚡ Rastgele rakip bul</button>
                   <button className="ghost" onClick={() => setScreen({ kind: 'solo' })}>Bilgisayara karşı oyna</button>
                 </>}

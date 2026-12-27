@@ -1,0 +1,16 @@
+.hesap{position:relative;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.hesap-dugme{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:7px 14px 7px 8px;background:linear-gradient(90deg,#ff7a00,#ff2d95);color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 14px #ff2d9544}
+.hesap-dugme img,.hesap-dugme .harf{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#fff3;display:grid;place-items:center;font-size:13px}
+.hesap-dugme>span:only-child{padding-left:6px}
+.hesap-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:90;width:min(290px,86vw);background:#fff;color:#1e1537;border-radius:16px;padding:14px;box-shadow:0 18px 50px #0004;display:grid;gap:8px;text-align:left}
+.hesap-menu p{margin:0 0 2px;font-size:13px;line-height:1.45;color:#4a4166}
+.hesap-menu small{font-size:11px;color:#7b7298}
+.hesap-menu small a{color:#5b2cd6}
+.saglayici{display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none}
+.saglayici.google{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.saglayici.facebook{background:#1877f2;color:#fff;border:1px solid #1877f2}
+.saglayici.kapali{opacity:.45;pointer-events:none}
+.hesap-menu>button{border:1px solid #ddd5f3;background:#f6f3ff;color:#3a2a63;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+.hesap-menu>button.sil{background:#fff;color:#c62828;border-color:#f0c3c3}
+.hesap-kucuk .hesap-dugme{padding:5px 10px 5px 5px;font-size:12px}
+.hesap-kucuk .hesap-dugme img,.hesap-kucuk .hesap-dugme .harf{width:22px;height:22px}

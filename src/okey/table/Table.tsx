@@ -128,14 +128,31 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   const hint = view.finished ? '' : !myTurn ? `${names[view.turn]} oynuyor…`
     : !view.hasDrawn ? 'Ortadan taş çek ya da atılan taşı al.'
       : view.mustUse ? 'Aldığın taşı kullan (aç / işle) ya da geri bırak.'
-        : 'Atacağın taşı sürükleyip sağdaki ATILAN alanına bırak.'
+        : 'Atacağın taşı sürükleyip sağ alttaki BURAYA AT alanına bırak.'
 
-  const Player = ({ seat, place }: { seat: number; place: string }) => (
-    <div className={`oyuncu ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
-      <b>{names[seat]}</b>
-      <small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>
+  const Rakip = ({ seat, place }: { seat: number; place: string }) => (
+    <div className={`rakip ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
+      <div className="etiket"><b>{names[seat]}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small></div>
+      <div className="arka-istaka">{Array.from({ length: Math.min(view.counts[seat], 15) }, (_, i) => <i key={i} />)}</div>
     </div>
   )
+
+  // Her oyuncu taşını sağına atar; sıradaki oyuncu solundaki atığı alabilir.
+  const Atik = ({ seat, area }: { seat: number; area: string }) => {
+    const tile = view.thrown[seat]
+    const mineTarget = seat === view.seat
+    const takeFrom = seat === rel(3)
+    const face = tile ? <Face tile={tile} okey={view.okey} /> : <span className="yuva" />
+    if (mineTarget) {
+      return <button className={`atik ${area}${myTurn && view.hasDrawn ? ' hedef' : ''}`} data-drop="discard" disabled={!myTurn || !view.hasDrawn}
+        onClick={() => { if (selected) discard(selected) }}>{face}<small>{myTurn && view.hasDrawn ? 'BURAYA AT' : 'ATTIĞIN'}</small></button>
+    }
+    if (takeFrom) {
+      return <button className={`atik ${area}${view.canTake ? ' hedef' : ''}`} disabled={!view.canTake}
+        onClick={() => send({ type: 'drawDiscard' })}>{face}<small>{view.canTake ? 'AL' : names[seat]}</small></button>
+    }
+    return <div className={`atik ${area}`}>{face}<small>{names[seat]}</small></div>
+  }
 
   const unread = chat.filter((line) => line.at > seen && line.seat !== view.seat).length
 
@@ -155,9 +172,13 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
       </header>
 
       <main>
-        <Player seat={rel(2)} place="ust" />
-        <Player seat={rel(3)} place="sol" />
-        <Player seat={rel(1)} place="sag" />
+        <Rakip seat={rel(2)} place="ust" />
+        <Rakip seat={rel(3)} place="sol" />
+        <Rakip seat={rel(1)} place="sag" />
+        <Atik seat={rel(2)} area="k-ust-sol" />
+        <Atik seat={rel(1)} area="k-ust-sag" />
+        <Atik seat={rel(3)} area="k-alt-sol" />
+        <Atik seat={view.seat} area="k-alt-sag" />
         <div className="orta">
           {is101 && <div className="perler">
             {view.melds.length + view.pairs.length === 0 && <p>Açılan perler burada görünür. Açmak için 101 puan veya 5 çift gerekir.</p>}
@@ -172,11 +193,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
           <div className="yigin">
             <button onClick={() => send({ type: 'drawWall' })} disabled={!myTurn || view.hasDrawn}><span className="kapali">{view.wall}</span><small>ÇEK</small></button>
             <div><Face tile={view.indicator} okey={view.okey} /><small>GÖSTERGE</small></div>
-            <button data-drop="discard" disabled={!myTurn || (!view.hasDrawn && !view.canTake)}
-              onClick={() => { if (view.hasDrawn) { if (selected) discard(selected) } else send({ type: 'drawDiscard' }) }}>
-              {view.discardTop ? <Face tile={view.discardTop} okey={view.okey} /> : <span className="yuva" />}
-              <small>{myTurn && view.hasDrawn ? 'BURAYA AT' : myTurn && view.canTake ? 'AL' : 'ATILAN'}</small>
-            </button>
+            {view.finishTile && <div className="biten"><Face tile={view.finishTile} okey={view.okey} /><small>BİTEN TAŞ</small></div>}
           </div>
         </div>
         {view.result && <div className="sonuc">

@@ -1,7 +1,9 @@
 import { apply, botTurn, createMatch, turnSeat, viewFor, type Action, type Kind, type Match } from '../src/okey/shared/match'
 import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
-export interface OkeyEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace }
+import { reportTable, type SalonEnv } from './salons'
+
+export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace }
 type Env = OkeyEnv
 
 const TOKEN = /^[a-z0-9-]{16,64}$/i
@@ -59,7 +61,7 @@ export class OkeyProfiles {
 }
 
 interface Seat { token: string; name: string; paid: boolean }
-interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number }
+interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string }
 const BOT_NAMES = ['Arda (bot)', 'Deniz (bot)', 'Emre (bot)', 'Ece (bot)']
 const BOT_DELAY = 900
 const TURN_LIMIT = 60_000
@@ -67,6 +69,7 @@ const TURN_LIMIT = 60_000
 export class OkeyTable {
   private saved: Saved | null = null
   private lastChat = new Map<number, number>()
+  private lastReport = ''
 
   constructor(private state: DurableObjectState, private env: Env) {
     state.blockConcurrencyWhile(async () => { this.saved = (await state.storage.get<Saved>('table')) ?? null })
@@ -85,6 +88,7 @@ export class OkeyTable {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket gerekli', { status: 426 })
     const url = new URL(request.url)
     const kind = url.pathname.split('/')[2] as Kind
+    const code = url.pathname.split('/')[3] ?? ''
     const token = url.searchParams.get('token') ?? ''
     const name = cleanName(url.searchParams.get('name'))
     if (!TOKEN.test(token)) return new Response('geçersiz', { status: 400 })
@@ -112,6 +116,7 @@ export class OkeyTable {
         this.saved ??= { kind, stake, match: createMatch(kind), seats: [null, null, null, null], chat: [], settled: false, deadline: 0 }
       }
       this.saved.seats[seat] = { token, name, paid }
+      this.saved.code ??= code
     } else {
       this.saved!.seats[seat]!.name = name
     }
@@ -190,6 +195,13 @@ export class OkeyTable {
       }
     }
     await this.state.storage.put('table', saved)
+    // Salon listesindeki doluluk; yalnızca değişince bildirilir.
+    const players = saved.seats.flatMap((s, i) => (s && this.connected(i) ? [s.name] : []))
+    const signature = JSON.stringify([players, saved.match.game.finished])
+    if (saved.code && signature !== this.lastReport) {
+      this.lastReport = signature
+      this.state.waitUntil(reportTable(this.env, { game: saved.kind, code: saved.code, players, playing: !saved.match.game.finished }))
+    }
     const names = saved.seats.map((s, i) => s?.name ?? BOT_NAMES[i])
     for (let seat = 0; seat < 4; seat += 1) {
       const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, chat: saved.chat, stake: saved.stake, deadline: saved.deadline })

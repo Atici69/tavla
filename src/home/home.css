@@ -13,7 +13,9 @@ a{color:inherit}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;margin:0 auto;padding:14px 16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:900;font-size:20px;letter-spacing:.5px}
 .mark{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ffb830,#ff2d95);color:#fff;box-shadow:0 4px 16px #ff2d9566}
-.bar nav{display:flex;gap:4px}
+.bar nav{display:flex;gap:4px;align-items:center}
+.notice{position:relative;z-index:2;max-width:1180px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:#fff;color:#b3261e;font-weight:700;display:flex;justify-content:space-between;gap:10px}
+.notice button{border:0;background:none;cursor:pointer}
 .bar nav a{text-decoration:none;font-weight:700;padding:8px 12px;border-radius:999px;font-size:14px}
 .bar nav a{color:#3a2a63}.bar nav a:hover{background:#ffffffaa}
 .ticker{overflow:hidden;background:linear-gradient(90deg,#ff7a00,#ff2d95,#7b2cff,#0094ff);box-shadow:0 4px 18px #ff2d9533}
@@ -91,6 +93,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .why b{font-size:26px}.why h3{margin:8px 0 4px}.why p{margin:0;color:#5b5078;font-size:14px;line-height:1.5}
 .foot{text-align:center;padding:26px 16px 36px;color:#5b5078;font-size:13px}
 @media (max-width:640px){
+  .bar nav a{display:none}
   .bar nav a{padding:7px 9px;font-size:13px}
   .brand{font-size:17px}
   .hero{border-radius:18px}

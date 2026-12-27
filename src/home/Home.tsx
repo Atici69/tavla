@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import AdSlot from '../client/AdSlot'
+import AccountButton from '../site/AccountButton'
 import { DEFAULT_CONTENT, youtubeId, type SiteContent, type Video } from '../site/content'
 
 const GAMES = [
@@ -138,6 +139,10 @@ export default function Home() {
     fetch('/api/site').then((r) => (r.ok ? r.json() : null)).then((data) => { if (data) setContent(data as SiteContent) }).catch(() => { /* varsayılan içerik kalır */ })
   }, [])
   useEffect(() => { document.title = `${content.brand} · Okey, 101 ve Tavla` }, [content.brand])
+  const [notice, setNotice] = useState(() => {
+    const giris = new URLSearchParams(location.search).get('giris')
+    return giris === 'hata' ? 'Giriş tamamlanamadı, tekrar dener misin?' : giris === 'kapali' ? 'Bu giriş yolu henüz açılmadı.' : ''
+  })
 
   return (
     <div className="home">
@@ -146,9 +151,11 @@ export default function Home() {
         <a className="brand" href="/"><span className="mark">U</span>{content.brand}</a>
         <nav>
           <a href="/okey/?oyun=okey">Okey</a><a href="/okey/?oyun=101">101</a><a href="/tavla/">Tavla</a>
+          <AccountButton />
         </nav>
       </header>
       <Ticker lines={content.ticker} />
+      {notice && <div className="notice" role="status">{notice}<button onClick={() => { setNotice(''); history.replaceState(null, '', '/') }}>✕</button></div>}
       <main>
         <Hero content={content} />
         <Games />

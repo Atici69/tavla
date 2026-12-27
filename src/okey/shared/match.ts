@@ -9,9 +9,13 @@ import { evaluateMeld101, findPairs101 } from '../games/101/engine'
 export type Kind = 'okey' | '101'
 export const SEATS = ['s0', 's1', 's2', 's3']
 
-export type Match =
+export type Match = (
   | { kind: 'okey'; game: OkeyGameState; indicator: Tile; okey: Tile }
   | { kind: '101'; game: S.GameState101 }
+) & {
+  /** Atılan her taşı ilk atan koltuk. Masada her oyuncunun atığı kendi sağında gösterilir. */
+  owners?: Record<string, number>
+}
 
 export type Action =
   | { type: 'drawWall' }
@@ -32,7 +36,18 @@ export function createMatch(kind: Kind): Match {
 
 export const turnSeat = (m: Match) => m.game.currentPlayerIndex
 
+/** Yeni atılan taşları, hamleyi yapan koltuğa yazar. */
+function track(before: Match, after: Match, actor: number): Match {
+  const owners = { ...(before.owners ?? {}) }
+  for (const tile of after.game.discard) if (owners[tile.id] === undefined) owners[tile.id] = actor
+  return { ...after, owners }
+}
+
 export function apply(m: Match, seat: number, a: Action): Match {
+  return track(m, applyRaw(m, seat, a), seat)
+}
+
+function applyRaw(m: Match, seat: number, a: Action): Match {
   const id = SEATS[seat]
   if (m.kind === 'okey') {
     if (a.type === 'drawWall') return { ...m, game: drawFromWall(m.game, id) }
@@ -127,6 +142,10 @@ function bot101(state: S.GameState101, level: OkeyBotDifficulty): S.GameState101
 
 export function botTurn(m: Match, level: OkeyBotDifficulty = 'medium'): Match {
   if (m.game.finished) return m
+  return track(m, botTurnRaw(m, level), turnSeat(m))
+}
+
+function botTurnRaw(m: Match, level: OkeyBotDifficulty): Match {
   if (m.kind === '101') return { ...m, game: bot101(m.game, level) }
   const id = SEATS[turnSeat(m)]
   // Botların birbirinin attığı taşı alıp sonsuz döngüye girmesini önler.
@@ -146,6 +165,10 @@ export interface View {
   melds: { seat: number; index: number; tiles: Tile[] }[]
   pairs: { seat: number; tiles: Tile[] }[]
   discardTop: Tile | null
+  /** Her koltuğun önünde duran son atılan taş. */
+  thrown: (Tile | null)[]
+  /** Eli bitiren taş; masanın ortasında gösterilir. */
+  finishTile: Tile | null
   wall: number
   indicator: Tile
   okey: Tile
@@ -158,11 +181,18 @@ export interface View {
 /** Bir oyuncunun görmesine izin verilen bilgiler; rakip elleri asla gönderilmez. */
 export function viewFor(m: Match, seat: number): View {
   const mine = turnSeat(m) === seat && !m.game.hasDrawn && !m.game.finished
+  const seatOf = (id: string | null) => (id === null ? null : SEATS.indexOf(id))
+  const pile = m.game.discard
+  const owner = (tile: Tile) => m.owners?.[tile.id] ?? -1
+  const winnerId = m.kind === 'okey' ? m.game.result?.winnerId ?? null : m.game.roundResult?.winnerId ?? null
+  const winner = m.game.finished ? seatOf(winnerId) : null
+  const top = pile[pile.length - 1] ?? null
+  const finishTile = winner !== null && top && owner(top) === winner ? top : null
+  const thrown = [0, 1, 2, 3].map((s) => [...pile].reverse().find((t) => owner(t) === s && t !== finishTile) ?? null)
   const base = {
     kind: m.kind, seat, turn: turnSeat(m), hasDrawn: m.game.hasDrawn, finished: m.game.finished,
-    discardTop: m.game.discard[m.game.discard.length - 1] ?? null, wall: m.game.wall.length,
+    discardTop: top, thrown, finishTile, wall: m.game.wall.length,
   }
-  const seatOf = (id: string | null) => (id === null ? null : SEATS.indexOf(id))
   if (m.kind === 'okey') {
     const r = m.game.result
     return {

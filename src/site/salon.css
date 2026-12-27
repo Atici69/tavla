@@ -1,0 +1,28 @@
+.salonlar{display:grid;gap:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#3b2416}
+.salon-sekme{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.salon-sekme button{flex:1 0 auto;display:grid;gap:2px;text-align:left;border:1px solid #e2c48f;border-radius:12px;background:#fffaf0;color:#3b2416;padding:8px 12px;cursor:pointer}
+.salon-sekme button small{font-size:11px;color:#8a6a45}
+.salon-sekme button.secili{background:linear-gradient(135deg,#ffcf5a,#ff9d2e);border-color:#ff9d2e}
+.masa-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.salon-masa{display:grid;gap:6px;border-radius:12px;padding:10px;background:#fff;border:1px solid #f0dcb4;box-shadow:0 3px 10px #b8864a1f}
+.salon-masa.dolu{border-color:#7cc58f}
+.masa-bas{display:flex;justify-content:space-between;align-items:center}
+.masa-bas small{font-size:11px;color:#8a6a45}
+.salon-masa.dolu .masa-bas small{color:#2e8b4b;font-weight:700}
+.koltuklar{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.koltuklar li{font-size:11px;padding:5px 6px;border-radius:7px;background:#f6eedd;color:#a08a6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.koltuklar li.oturan{background:#e2f4e6;color:#1f5f33;font-weight:700}
+.salon-masa button{border:0;border-radius:9px;padding:8px;font-weight:800;background:#f7b733;color:#3b2416;cursor:pointer}
+.salon-masa button:disabled{opacity:.5;cursor:default}
+.salon-not{margin:0;font-size:12px;color:#8a6a45}
+.salonlar.koyu{color:#eef2e8}
+.salonlar.koyu .salon-sekme button{background:#1d3428;border-color:#47604f;color:#eef2e8}
+.salonlar.koyu .salon-sekme button small{color:#c9b47f}
+.salonlar.koyu .salon-sekme button.secili{background:#e0c378;border-color:#e0c378;color:#1b241d}
+.salonlar.koyu .salon-sekme button.secili small{color:#3d3a22}
+.salonlar.koyu .salon-masa{background:#10241b;border-color:#2f4a3b;box-shadow:none}
+.salonlar.koyu .salon-masa.dolu{border-color:#6bbf7f}
+.salonlar.koyu .masa-bas small,.salonlar.koyu .salon-not{color:#9fb3a5}
+.salonlar.koyu .koltuklar li{background:#1a3326;color:#8fa499}
+.salonlar.koyu .koltuklar li.oturan{background:#2c5a3a;color:#e6f6e9}
+.salonlar.koyu .salon-masa button{background:#e0c378;color:#1b241d}

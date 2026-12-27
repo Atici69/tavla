@@ -1,5 +1,5 @@
 .lobi{position:fixed;inset:0;z-index:40;background:#000b;display:flex;align-items:flex-end;justify-content:center}
-.lobi>div{width:min(440px,100%);max-height:92dvh;overflow:auto;background:#14251e;border:1px solid #47604f;border-radius:18px 18px 0 0;padding:16px;color:#eef2e8}
+.lobi>div{width:min(640px,100%);max-height:92dvh;overflow:auto;background:#14251e;border:1px solid #47604f;border-radius:18px 18px 0 0;padding:16px;color:#eef2e8}
 .lobi h2{display:flex;justify-content:space-between;margin:0 0 10px}
 .lobi button{border:1px solid #47604f;border-radius:10px;background:#1d3428;color:#eef2e8;padding:10px 12px;font-weight:700}
 .lobi button:disabled{opacity:.4}
@@ -10,3 +10,6 @@
 .lobi ol{padding-left:20px}.lobi li span{display:inline-block;min-width:60%}
 .lobi .not{font-size:11px;color:#8fa499}
 @media(min-width:700px){.lobi{align-items:center}.lobi>div{border-radius:18px}}
+.lobi-ust{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lobi .hesap-dugme{background:linear-gradient(90deg,#e0a93a,#c9752a)}
+.lobi .salon-masa button,.lobi .salon-sekme button{padding:8px}

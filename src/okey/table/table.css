@@ -7,12 +7,29 @@
 .masa header strong{flex:1;text-align:center;font-size:13px;letter-spacing:1px}
 .masa header small{color:#9fb3a5;letter-spacing:0}
 .masa header em{background:#d9534f;border-radius:99px;padding:0 6px;margin-left:4px;font-style:normal;font-size:11px}
-.masa main{position:relative;flex:1;min-height:0;margin:0 8px;border-radius:22px;border:6px solid #5b3f27;background:radial-gradient(ellipse at center,#2b7350,#14402c);display:grid;grid-template:"ust ust ust" auto "sol orta sag" 1fr / auto minmax(0,1fr) auto;gap:6px;padding:6px}
-.oyuncu{display:flex;flex-direction:column;align-items:center;background:#0b2117cc;border:2px solid transparent;border-radius:12px;padding:5px 8px;font-size:12px;max-width:92px;text-align:center;overflow:hidden}
-.oyuncu b{white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
-.oyuncu small{font-size:10px;color:#b9ccbd}
-.oyuncu.sirada{border-color:#f0d183;box-shadow:0 0 14px #f0d18388}
-.oyuncu.ust{grid-area:ust;justify-self:center}.oyuncu.sol{grid-area:sol;align-self:center}.oyuncu.sag{grid-area:sag;align-self:center}
+.masa main{position:relative;flex:1;min-height:0;margin:0 8px;border-radius:22px;border:6px solid #5b3f27;background:radial-gradient(ellipse at center,#2b7350,#14402c);display:grid;grid-template:"kus ust kua" auto "sol orta sag" 1fr "kas . kaa" auto / minmax(64px,auto) minmax(0,1fr) minmax(64px,auto);gap:6px;padding:6px}
+.rakip{display:flex;align-items:center;gap:5px;min-width:0}
+.rakip.ust{grid-area:ust;flex-direction:column;justify-self:center}
+.rakip.sol{grid-area:sol;flex-direction:column;align-self:center}
+.rakip.sag{grid-area:sag;flex-direction:column;align-self:center}
+.etiket{display:flex;flex-direction:column;align-items:center;background:#0b2117cc;border:2px solid transparent;border-radius:12px;padding:4px 8px;font-size:12px;max-width:96px;text-align:center}
+.etiket b{white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis}
+.etiket small{font-size:10px;color:#b9ccbd}
+.rakip.sirada .etiket{border-color:#f0d183;box-shadow:0 0 14px #f0d18388}
+.arka-istaka{display:flex;gap:2px;padding:4px 5px 6px;border-radius:6px;background:linear-gradient(#a9774a,#7a5230);box-shadow:inset 0 2px 0 #d8a878,0 3px 8px #0006}
+.arka-istaka i{width:9px;height:15px;border-radius:2px;background:linear-gradient(145deg,#eadfbe,#bfae82);box-shadow:0 1px 0 #857650}
+.rakip.sol .arka-istaka,.rakip.sag .arka-istaka{flex-direction:column;padding:5px 6px 5px 4px}
+.rakip.sol .arka-istaka i,.rakip.sag .arka-istaka i{width:15px;height:7px}
+.atik{display:flex;flex-direction:column;align-items:center;gap:2px;align-self:center;justify-self:center}
+.masa button.atik{background:none;border:0;padding:0}
+.masa button.atik:disabled{opacity:1}
+.atik .tas,.atik .yuva{width:36px;height:50px;font-size:21px}
+.atik .yuva{display:block;border:2px dashed #cfe0d044;border-radius:7px}
+.atik small{font-size:9px;font-weight:800;letter-spacing:.5px;color:#d5e4d6;max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atik.hedef .tas,.atik.hedef .yuva{outline:3px solid #ffe08a;outline-offset:2px;border-radius:7px}
+.atik.hedef small{color:#ffe08a}
+.k-ust-sol{grid-area:kus}.k-ust-sag{grid-area:kua}.k-alt-sol{grid-area:kas}.k-alt-sag{grid-area:kaa}
+.biten .tas{outline:3px solid #ffd84d;box-shadow:0 0 18px #ffd84d}
 .orta{grid-area:orta;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0}
 .perler{flex:1;min-height:0;overflow:auto;width:100%;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:6px}
 .perler p{font-size:12px;color:#c5d8c8;text-align:center;margin:auto}
@@ -55,4 +72,4 @@
 .hazir{display:flex;gap:6px;overflow-x:auto}.hazir button{white-space:nowrap;flex:none}
 .sohbet form{display:flex;gap:6px}
 .sohbet input{flex:1;min-width:0;border-radius:10px;border:1px solid #47604f;background:#0b1812;color:#fff;padding:8px 10px;font-size:16px}
-@media(max-height:520px){.masa header{padding:2px 8px}.ipucu{min-height:0;padding:2px}.araclar{padding-bottom:3px}.araclar button{padding:4px 10px}.istaka{--w:min(100vw - 12px,1000px,130dvh);row-gap:2px;margin-bottom:2px}.yigin .tas,.yigin .kapali,.yigin .yuva{width:32px;height:44px;font-size:19px}}
+@media(max-height:520px){.arka-istaka i{width:7px;height:11px}.atik .tas,.atik .yuva{width:28px;height:39px;font-size:16px}.rakip.sol .arka-istaka,.rakip.sag .arka-istaka{display:none}.masa header{padding:2px 8px}.ipucu{min-height:0;padding:2px}.araclar{padding-bottom:3px}.araclar button{padding:4px 10px}.istaka{--w:min(100vw - 12px,1000px,130dvh);row-gap:2px;margin-bottom:2px}.yigin .tas,.yigin .kapali,.yigin .yuva{width:32px;height:44px;font-size:19px}}
