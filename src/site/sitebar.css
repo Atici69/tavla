@@ -14,3 +14,9 @@
   .site-bar nav{order:3;width:100%;margin:0;justify-content:center}
   .site-bar nav a{flex:1;text-align:center;padding:6px 8px}
 }
+.site-dil{border:0;border-radius:999px;padding:6px 8px;font-weight:700;background:#ffffff26;color:inherit;max-width:110px}
+.site-dil option{color:#1d1433}
+/* Arapça: sayfa sağdan sola; oyun tahtaları ve taş dizileri soldan sağa kalır. */
+:lang(ar) body{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+[dir=rtl] .kz-board,[dir=rtl] .em-board,[dir=rtl] .sb-board,[dir=rtl] .sd-grid,[dir=rtl] .kb-grid,[dir=rtl] .kb-keys,[dir=rtl] .dm-line,[dir=rtl] .dm-hand,[dir=rtl] .tr-bracket{direction:ltr}
+[dir=rtl] .g-card,[dir=rtl] .g-hub,[dir=rtl] .g-lobby{text-align:right}

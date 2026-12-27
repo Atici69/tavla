@@ -9,6 +9,8 @@ import { tableCode } from '../../okey/table/player'
 import SudokuView from '../../puzzles/client/SudokuView'
 import KelimeView from '../../puzzles/client/KelimeView'
 import { LeaguePanel, QuestsPanel, TournamentsPanel } from './Compete'
+import { locale, t } from '../../i18n'
+import type { MessageKey } from '../../i18n/tr'
 import './games.css'
 
 const CLASSIC = [
@@ -16,7 +18,9 @@ const CLASSIC = [
   { id: '101', name: '101 Okey', emoji: '🔟', line: '101 ile aç, perlerini işle.', link: '/okey/?oyun=101' },
   { id: 'tavla', name: 'Tavla', emoji: '🎯', line: 'Zarı at, pulları topla.', link: '/tavla/' },
 ]
-const LEVEL_NAMES: Record<Level, string> = { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' }
+const levelName = (l: Level) => t(`lobi.${l}` as MessageKey)
+const line = (id: string) => t(`satir.${id}` as MessageKey)
+const name = (id: string) => t(`oyun.${id}` as MessageKey)
 interface TableRow { code: string; players: string[]; seats: number; playing: boolean; spectators: number }
 
 function readMode(): { id: GameId; mode: Mode } | null {
@@ -38,19 +42,19 @@ const PUZZLES: { id: Puzzle; name: string; emoji: string; line: string }[] = [
 function Hub({ choose, puzzle }: { choose: (id: GameId) => void; puzzle: (id: Puzzle) => void }) {
   return (
     <main className="g-hub">
-      <h1>Oyunlar</h1>
-      <p className="muted">Tek hesapla bütün oyunlar. Rozetlerin ve istatistiğin profilinde birikir.</p>
+      <h1>{t('hub.baslik')}</h1>
+      <p className="muted">{t('hub.alt')}</p>
       <div className="g-grid">
-        {CLASSIC.map((g) => <a key={g.id} className="g-card" href={g.link}><span className="g-emoji">{g.emoji}</span><b>{g.name}</b><small>{g.line}</small></a>)}
+        {CLASSIC.map((g) => <a key={g.id} className="g-card" href={g.link}><span className="g-emoji">{g.emoji}</span><b>{name(g.id)}</b><small>{line(g.id)}</small></a>)}
         {gameIds().map((id) => (
           <button key={id} className="g-card" onClick={() => choose(id)}>
-            <span className="g-emoji">{GAMES[id].info.emoji}</span><b>{GAMES[id].info.name}</b><small>{GAMES[id].info.line}</small>
+            <span className="g-emoji">{GAMES[id].info.emoji}</span><b>{name(id)}</b><small>{line(id)}</small>
           </button>
         ))}
       </div>
-      <h2 className="g-sub">Günlük bulmacalar</h2>
+      <h2 className="g-sub">{t('hub.bulmacalar')}</h2>
       <div className="g-grid">
-        {PUZZLES.map((p) => <button key={p.id} className="g-card" onClick={() => puzzle(p.id)}><span className="g-emoji">{p.emoji}</span><b>{p.name}</b><small>{p.line}</small></button>)}
+        {PUZZLES.map((p) => <button key={p.id} className="g-card" onClick={() => puzzle(p.id)}><span className="g-emoji">{p.emoji}</span><b>{name(p.id)}</b><small>{line(p.id)}</small></button>)}
       </div>
     </main>
   )
@@ -78,45 +82,46 @@ function GameLobby({ id, open, back }: { id: GameId; open: (mode: Mode) => void;
   }
   return (
     <main className="g-lobby">
-      <button className="g-btn" onClick={back}>‹ Bütün oyunlar</button>
-      <h1>{info.emoji} {info.name}</h1>
-      <p className="muted">{info.line}</p>
+      <button className="g-btn" onClick={back}>{t('lobi.geri')}</button>
+      <h1>{info.emoji} {name(id)}</h1>
+      <p className="muted">{line(id)}</p>
 
       <section className="g-panel">
-        <h2>Oyun ayarı</h2>
+        <h2>{t('lobi.ayar')}</h2>
         <div className="g-row">
-          {options.length > 1 && <label>Oyuncu sayısı <select value={players} onChange={(e) => setPlayers(Number(e.target.value))}>{options.map((n) => <option key={n} value={n}>{n} kişi</option>)}</select></label>}
-          <label>Bilgisayar seviyesi <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>{(['kolay', 'orta', 'zor'] as Level[]).map((l) => <option key={l} value={l}>{LEVEL_NAMES[l]}</option>)}</select></label>
+          {options.length > 1 && <label>{t('lobi.oyuncuSayisi')} <select value={players} onChange={(e) => setPlayers(Number(e.target.value))}>{options.map((n) => <option key={n} value={n}>{t('lobi.kisi', { n })}</option>)}</select></label>}
+          <label>{t('lobi.seviye')} <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>{(['kolay', 'orta', 'zor'] as Level[]).map((l) => <option key={l} value={l}>{levelName(l)}</option>)}</select></label>
         </div>
         <div className="g-row">
-          <button className="g-btn primary" onClick={quick}>⚡ Hızlı oyna</button>
-          <button className="g-btn" onClick={() => open({ kind: 'yerel', players, level })}>🤖 Bilgisayara karşı</button>
-          <button className="g-btn" onClick={() => online(tableCode())}>👥 Arkadaşınla özel masa</button>
+          <button className="g-btn primary" onClick={quick}>{t('lobi.hizli')}</button>
+          <button className="g-btn" onClick={() => open({ kind: 'yerel', players, level })}>{t('lobi.bilgisayar')}</button>
+          <button className="g-btn" onClick={() => online(tableCode())}>{t('lobi.ozel')}</button>
         </div>
       </section>
 
       <section className="g-panel">
-        <h2>Açık masalar</h2>
+        <h2>{t('lobi.acik')}</h2>
         <ul className="g-tables">
-          {(tables?.open ?? []).map((t, i) => (
-            <li key={t.code}>
-              <span>Masa {i + 1}</span>
-              <small>{t.players.length ? `${t.players.join(', ')}${t.playing ? ' · oyunda' : ' · bekliyor'}` : 'Boş'}{t.spectators ? ` · 👁 ${t.spectators}` : ''}</small>
-              {t.playing ? <button className="g-btn" onClick={() => online(t.code, true, t.seats)}>İzle</button> : <button className="g-btn" onClick={() => online(t.code, false, t.seats || players)}>Otur</button>}
+          {(tables?.open ?? []).map((row, i) => (
+            <li key={row.code}>
+              <span>{t('lobi.masa', { n: i + 1 })}</span>
+              <small>{row.players.length ? `${row.players.join(', ')} · ${row.playing ? t('lobi.oyunda') : t('lobi.bekliyor')}` : t('lobi.bos')}{row.spectators ? ` · 👁 ${row.spectators}` : ''}</small>
+              {row.playing ? <button className="g-btn" onClick={() => online(row.code, true, row.seats)}>{t('lobi.izle')}</button> : <button className="g-btn" onClick={() => online(row.code, false, row.seats || players)}>{t('lobi.otur')}</button>}
             </li>
           ))}
-          {!tables && <li className="muted">Masalar yükleniyor…</li>}
+          {!tables && <li className="muted">{t('lobi.yukleniyor')}</li>}
         </ul>
         {tables && tables.live.length > 0 && <>
-          <h3>Şu an oynananlar</h3>
+          <h3>{t('lobi.canli')}</h3>
           <ul className="g-tables">
-            {tables.live.map((t) => <li key={t.code}><span>{t.players.join(', ')}</span><small>👁 {t.spectators}</small><button className="g-btn" onClick={() => online(t.code, true, t.seats)}>İzle</button></li>)}
+            {tables.live.map((row) => <li key={row.code}><span>{row.players.join(', ')}</span><small>👁 {row.spectators}</small><button className="g-btn" onClick={() => online(row.code, true, row.seats)}>{t('lobi.izle')}</button></li>)}
           </ul>
         </>}
       </section>
 
       <section className="g-panel">
-        <h2>Nasıl oynanır?</h2>
+        <h2>{t('lobi.nasil')}</h2>
+        {locale() !== 'tr' && <p className="muted small">{t('lobi.kurallarTr')}</p>}
         <ol className="g-help">{info.help.map((line, i) => <li key={i}>{line}</li>)}</ol>
       </section>
     </main>
@@ -146,7 +151,7 @@ export default function App() {
       <SiteBar page="oyunlar" />
       {!game && !puzzle && (
         <nav className="g-tabs g-hub" aria-label="Bölümler">
-          {([['oyunlar', '🎮 Oyunlar'], ['turnuva', '🏆 Turnuvalar'], ['lig', '🏅 Liderlik'], ['gorev', '🎯 Görevler']] as [Section, string][]).map(([id, label]) => (
+          {([['oyunlar', t('bolum.oyunlar')], ['turnuva', t('bolum.turnuva')], ['lig', t('bolum.lig')], ['gorev', t('bolum.gorev')]] as [Section, string][]).map(([id, label]) => (
             <button key={id} className={`g-btn${section === id ? ' primary' : ''}`} aria-current={section === id} onClick={() => goSection(id)}>{label}</button>
           ))}
         </nav>
