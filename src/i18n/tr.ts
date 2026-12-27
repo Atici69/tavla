@@ -1,0 +1,33 @@
+/** Türkçe metinler. Yeni dil eklemek için aynı anahtarlarla yeni bir dosya yazılır (en.ts, ar.ts). */
+export const tr = {
+  'profil.baslik': 'Profilim',
+  'profil.yukleniyor': 'Profilin hazırlanıyor…',
+  'profil.hata': 'Profil şu an açılamadı.',
+  'profil.misafir': 'Misafir oyuncu',
+  'profil.bagli': 'Hesaba bağlı',
+  'profil.duzenle': 'Düzenle',
+  'profil.kaydet': 'Kaydet',
+  'profil.vazgec': 'Vazgeç',
+  'profil.ad': 'Oyuncu adın',
+  'profil.avatar': 'Avatarını seç',
+  'profil.oyunlar': 'Oyunlarım',
+  'profil.oynanan': '{n} el',
+  'profil.galibiyet': '{n} galibiyet',
+  'profil.hic': 'Henüz el oynamadın. Bir masaya otur, istatistiğin burada görünsün.',
+  'profil.rozetler': 'Rozetlerim',
+  'profil.rozetYok': 'İlk galibiyetinle ilk rozetin gelir.',
+  'profil.sonMaclar': 'Son maçlar',
+  'profil.kazandi': 'Kazandın',
+  'profil.kaybetti': 'Kaybettin',
+  'profil.berabere': 'Berabere',
+  'profil.girisNotu': 'Google veya Facebook ile girersen çiplerin ve istatistiğin her cihazda seninle olur.',
+  'oyun.okey': 'Klasik Okey',
+  'oyun.101': '101 Okey',
+  'oyun.tavla': 'Tavla',
+  'rozet.ilk-galibiyet': 'İlk galibiyet',
+  'rozet.10-galibiyet': '10 galibiyet',
+  'rozet.100-galibiyet': '100 galibiyet',
+  'rozet.50-el': '50 el',
+} as const
+
+export type MessageKey = keyof typeof tr

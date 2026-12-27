@@ -8,6 +8,8 @@ import { okeyFetch, type OkeyEnv } from './okey'
 import { accountFetch, type AccountEnv } from './accounts'
 import { reportTable, salonFetch } from './salons'
 import { siteFetch, type SiteEnv } from './site'
+import { platformFetch, type PlatformEnv } from './platform/routes'
+import { platformBackup } from './platform/players'
 import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 import type { PlayInfo } from '../src/okey/shared/protocol'
 import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
@@ -17,7 +19,7 @@ export { SiteStore } from './site'
 export { SalonDirectory } from './salons'
 export { AccountStore } from './accounts'
 
-interface Env extends OkeyEnv, SiteEnv, AccountEnv {
+interface Env extends OkeyEnv, SiteEnv, AccountEnv, PlatformEnv {
   /** İstek hız sınırı (Cloudflare Rate Limiting). Yerel testte yoksa sınır uygulanmaz. */
   API_LIMIT?: RateLimit
   WS_LIMIT?: RateLimit
@@ -394,6 +396,7 @@ async function backup(request: Request, env: Env): Promise<Response> {
     okey: await okey.json(),
     tavla: await profilesOf(env).exportAll(),
     accounts: await env.ACCOUNTS.get(env.ACCOUNTS.idFromName('hesaplar')).exportAll(),
+    platform: env.DB ? await platformBackup(env.DB) : null,
   }
   const day = body.at.slice(0, 10)
   return new Response(JSON.stringify(body), {
@@ -411,7 +414,7 @@ export default {
     const limited = await rateLimited(request, url, env)
     if (limited) return limited
     if (url.pathname === '/api/admin/yedek' && request.method === 'GET') return backup(request, env)
-    const own = (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
+    const own = (await platformFetch(request, env)) ?? (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
     if (own) return own
     if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })

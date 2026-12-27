@@ -4,6 +4,8 @@ import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
 import WeeklyBoard from '../site/WeeklyBoard'
 import Snow from '../site/Snow'
+import PlayerCard from '../site/PlayerCard'
+import { t } from '../i18n'
 import { useProfile } from '../site/profile'
 import { newYearState } from '../site/rewards'
 import { DEFAULT_CONTENT, youtubeId, type SiteContent, type Video } from '../site/content'
@@ -161,6 +163,10 @@ export default function Home() {
       <main>
         <a className="hemen" href="/okey/?oyun=okey&hemen=1"><b>▶ Hemen oyna</b><small>Seni uygun bir okey masasına oturtalım</small></a>
         <Hero content={content} />
+        <section className="blok" id="profil">
+          <h2>{t('profil.baslik')}</h2>
+          <PlayerCard />
+        </section>
         <section className="blok">
           <h2>Ödüllerin</h2>
           <RewardsPanel api={api} />

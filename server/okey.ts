@@ -1,6 +1,7 @@
 import { addTotals, apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type Totals } from '../src/okey/shared/match'
 import { opId, payouts } from '../src/okey/shared/payouts'
 import { publicTop, updateTop, type TopRow } from '../src/site/leaderboard'
+import { recordMatch } from './platform/players'
 import { STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
@@ -8,7 +9,7 @@ import { cleanChat } from '../src/site/chat'
 import { addPlay, istanbulDay, MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 import { bonusFor, freshDaily, levelOf, levelReward, NEW_YEAR, newYearState, QUESTS, settleQuests, spinIndex, weekOf, WHEEL, XP_HAND, XP_WIN, xpForLevel, yesterdayOf } from '../src/site/rewards'
 
-export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace }
+export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace; DB?: D1Database }
 type Env = OkeyEnv
 
 const TOKEN = /^[a-z0-9-]{16,64}$/i
@@ -174,6 +175,8 @@ interface Saved {
   kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules; totals?: Totals
   /** Kaçıncı el (işlem kimliği için). Eski kayıtlarda yok, 1 sayılır. */
   hand?: number
+  /** Masanın açıldığı an; maç kimliği masa yeniden açılınca çakışmasın diye. */
+  openedAt?: number
   /** Bu elin ödemesi yapılmış koltuklar; ödeme yarıda kalırsa kalanlar tekrar denenir. */
   paidOut?: number[]
   totalsDone?: boolean
@@ -236,7 +239,7 @@ export class OkeyTable {
         const rules: TableRules = kind === '101'
           ? { folding: url.searchParams.get('kat') === '1', assisted: url.searchParams.get('yardim') !== '0', partners: url.searchParams.get('esli') === '1' }
           : {}
-        this.saved ??= { kind, stake, match: createMatch(kind, rules, secureRandom), seats: [null, null, null, null], chat: [], settled: false, deadline: 0, rules, hand: 1 }
+        this.saved ??= { kind, stake, match: createMatch(kind, rules, secureRandom), seats: [null, null, null, null], chat: [], settled: false, deadline: 0, rules, hand: 1, openedAt: Date.now() }
       }
       this.saved.seats[seat] = { token, name, paid }
       this.saved.code ??= code
@@ -346,6 +349,21 @@ export class OkeyTable {
     }
     saved.paidOut = [...done]
     saved.settled = list.every((p) => done.has(p.seat))
+    if (saved.settled) await this.record(winner, result?.scores ?? [])
+  }
+
+  /** Biten eli ortak maç geçmişine yazar (botlar yazılmaz). Geçmiş yazılamazsa oyun durmaz. */
+  private async record(winner: number | null, scores: number[]) {
+    const saved = this.saved!
+    if (!this.env.DB) return
+    const seats = saved.seats.flatMap((s, seat) => (s ? [{
+      okeyToken: s.token, seat, name: s.name, score: Number(scores[seat] ?? 0),
+      outcome: (winner === null ? 'draw' : winner === seat || (saved.rules?.partners && (winner + 2) % 4 === seat) ? 'win' : 'loss') as 'win' | 'loss' | 'draw',
+    }] : []))
+    if (!seats.length) return
+    try {
+      await recordMatch(this.env.DB, { id: `${this.tableId()}:${saved.openedAt ?? 0}:${saved.hand ?? 1}`, game: saved.kind, code: saved.code ?? '', seats, detail: { stake: saved.stake, rules: saved.rules ?? {} } })
+    } catch (error) { console.error('maç geçmişi', error) }
   }
 
   private async commit(reschedule = true) {

@@ -8,6 +8,9 @@
     { "pattern": "ultraentegre.site", "custom_domain": true },
     { "pattern": "www.ultraentegre.site", "custom_domain": true }
   ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ultra-oyun-db", "database_id": "a3f6e27a-2fe7-48cb-928b-8542e0710492" }
+  ],
   "ratelimits": [
     { "name": "API_LIMIT", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } },
     { "name": "WS_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }

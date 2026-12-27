@@ -43,6 +43,13 @@ Henüz yok: e-posta/Google ile üyelik, arkadaş listesi, maç geçmişi, turnuv
     npm run check    # TypeScript + lint + testler
     npm run build
 
+## Ortak platform (Aşama 2a)
+- **Veritabanı:** Cloudflare D1 `ultra-oyun-db` (`DB` bağlantısı). Tablolar ilk istekte kendiliğinden kurulur (`server/platform/db.ts`): oyuncular, oturumlar, maçlar, maç oyuncuları, oyun istatistikleri, rozetler.
+- **Tek oyuncu:** Ana sayfa açılınca tarayıcının mevcut Okey ve Tavla anahtarlarıyla misafir oyuncu açılır (`POST /api/platform/misafir`), `oyuncu` çerezinde oturum tutulur. Çipler ve puanlar anahtarlara bağlı olduğu için hiçbir veri taşınmaz ya da silinmez. Google/Facebook girişi aynı oyuncuya bağlanır.
+- **Profil:** `GET/PATCH /api/platform/ben` (ad, avatar), `GET /api/platform/oyuncu/<id>` (anahtarsız açık profil). Okey ve 101 elleri bitince maç geçmişine ve oyun istatistiğine yazılır; rozetler istatistikten gelir.
+- **Dil:** `src/i18n` merkezi metinler (şimdilik Türkçe); Arapça seçilince sayfa sağdan sola döner.
+- **Önizleme:** `wrangler.onizleme.jsonc` canlıdan ayrı `tavla-site-onizleme` worker'ı ve `ultra-oyun-db-onizleme` veritabanı içindir.
+
 ## Güvenlik ve veri
 - **Çip defteri:** Masalardan gelen her ücret ve ödeme tekil işlem kimliği taşır (`masa:el:koltuk:tür`). Aynı istek tekrar gelirse çip ikinci kez yazılmaz; yarıda kalan el sonu ödemesi 5 saniye sonra tamamlanır. İşlem kimlikleri 7 gün tutulur.
 - **Sıralama:** Çip sıralaması her istekte bütün profilleri taramaz, en iyi 50 oyuncu ayrı tutulur.
