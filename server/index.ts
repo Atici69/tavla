@@ -1,12 +1,13 @@
 import { DurableObject } from 'cloudflare:workers'
 import {
-  act, emptyRoom, join, normalizeRoom, resultBetween, statsBetween, timeoutAct, viewFor,
+  act, emptyRoom, join, normalizeRoom, outcomeKind, resultBetween, statsBetween, timeoutAct, viewFor,
   type ClientMessage, type RoomData, type ServerMessage, type Stat,
 } from '../src/shared/room'
 import type { BackgammonPlayer } from '../src/shared/engine'
 import { okeyFetch, type OkeyEnv } from './okey'
 import { accountFetch, type AccountEnv } from './accounts'
-import { reportTable, salonFetch } from './salons'
+import { liveTables, reportTable, salonFetch } from './salons'
+import { salonOfTable } from '../src/site/salons'
 import { siteFetch, type SiteEnv } from './site'
 import { platformFetch, type PlatformEnv } from './platform/routes'
 import { gamesFetch, type GamesEnv } from './games'
@@ -14,7 +15,10 @@ import { platformBackup } from './platform/players'
 import { closeReport, reportsFor } from './platform/social'
 import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 import type { PlayInfo } from '../src/okey/shared/protocol'
-import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
+import {
+  applyGame, blankProfile, isPublicId, leaderboardRows, mergeLeaderboard, publicIdOf, publicProfile,
+  type GameMeta, type GameResult, type MatchMode, type PlayerProfile,
+} from '../src/shared/profile'
 
 export { OkeyProfiles, OkeyTable } from './okey'
 export { SiteStore } from './site'
@@ -51,38 +55,75 @@ export class Stats extends DurableObject<Env> {
   }
 }
 
-/** Anonymous profiles: the browser's random token is the key. No name, e-mail or sign-up is needed. */
+/**
+ * Anonymous profiles: the browser's random token is the key. No name, e-mail or sign-up is needed.
+ * Her oyuncu kendi anahtarında (`p:<anahtar>`) tutulur. Eski sürümün tek parça `profiles` kaydı
+ * silinmez ve değiştirilmez; yalnızca okunur, oyuncu bir el daha oynayınca kaydı yeni anahtara taşınır.
+ */
 export class Profiles extends DurableObject<Env> {
-  private async all(): Promise<Record<string, PlayerProfile>> {
-    return (await this.ctx.storage.get<Record<string, PlayerProfile>>('profiles')) ?? {}
+  private legacyCache: Record<string, PlayerProfile> | null = null
+
+  private async legacy(): Promise<Record<string, PlayerProfile>> {
+    this.legacyCache ??= (await this.ctx.storage.get<Record<string, PlayerProfile>>('profiles')) ?? {}
+    return this.legacyCache
   }
 
-  async record(result: GameResult): Promise<void> {
+  private async load(token: string): Promise<PlayerProfile | null> {
+    return (await this.ctx.storage.get<PlayerProfile>(`p:${token}`)) ?? (await this.legacy())[token] ?? null
+  }
+
+  /** Liderlik önbelleği; yoksa eski kayıt ve yeni anahtarlardan bir kez kurulur. */
+  private async board(): Promise<PlayerProfile[]> {
+    const cached = await this.ctx.storage.get<PlayerProfile[]>('top')
+    if (cached) return cached
+    const fresh = new Map(Object.entries(await this.legacy()))
+    for (const [key, p] of await this.ctx.storage.list<PlayerProfile>({ prefix: 'p:' })) fresh.set(key.slice(2), p)
+    const rows = leaderboardRows([...fresh.values()], 50)
+    await this.ctx.storage.put('top', rows)
+    return rows
+  }
+
+  async record(result: GameResult, meta?: GameMeta): Promise<void> {
     const { winner, loser } = result
     if (winner.token === loser.token || winner.token.length < 16 || loser.token.length < 16) return
-    const all = await this.all()
-    const before = (token: string, name: string): PlayerProfile => {
-      const saved = all[token]
-      return saved ? { ...saved, name: name || saved.name } : blankProfile(token, name || 'Oyuncu')
+    const before = async (token: string, name: string): Promise<PlayerProfile> => {
+      const saved = await this.load(token)
+      const base = saved ? { ...saved, name: name || saved.name } : blankProfile(token, name || 'Oyuncu')
+      return base.id ? base : { ...base, id: await publicIdOf(token) }
     }
-    const [w, l] = applyGame(before(winner.token, winner.name), before(loser.token, loser.name), Math.max(0, result.points))
-    all[winner.token] = w
-    all[loser.token] = l
-    await this.ctx.storage.put('profiles', all)
+    const [w, l] = applyGame(await before(winner.token, winner.name), await before(loser.token, loser.name), Math.max(0, result.points), meta)
+    const top = mergeLeaderboard(await this.board(), [w, l])
+    await this.ctx.storage.put({
+      [`p:${w.token}`]: w, [`p:${l.token}`]: l,
+      [`i:${w.id}`]: w.token, [`i:${l.id}`]: l.token,
+      top,
+    })
   }
 
   async top(): Promise<PlayerProfile[]> {
-    return leaderboardRows(Object.values(await this.all()))
+    return (await this.board()).slice(0, 20)
   }
 
-  /** Yönetici yedeği: bütün tavla profilleri. */
+  /** Yönetici yedeği: bütün tavla profilleri (eski tek parça kayıt + oyuncu başına anahtarlar). */
   async exportAll(): Promise<Record<string, PlayerProfile>> {
-    return this.all()
+    const all: Record<string, PlayerProfile> = { ...(await this.legacy()) }
+    for (const [key, p] of await this.ctx.storage.list<PlayerProfile>({ prefix: 'p:' })) all[key.slice(2)] = p
+    return all
   }
 
   async getProfile(token: string): Promise<PlayerProfile | null> {
     if (token.length < 16 || token.length > 80) return null
-    return (await this.all())[token] ?? null
+    const profile = await this.load(token)
+    if (!profile || profile.id) return profile
+    return { ...profile, id: await publicIdOf(token) }
+  }
+
+  /** Arkadaş listesi için herkese açık profil (anahtar ve maç listesi olmadan). */
+  async byPublicId(id: string) {
+    if (!isPublicId(id)) return null
+    const token = await this.ctx.storage.get<string>(`i:${id}`)
+    const profile = token ? await this.load(token) : null
+    return profile ? publicProfile(profile) : null
   }
 }
 
@@ -96,12 +137,29 @@ interface LobbyAttachment { name: string; token: string; room?: string }
 
 /** Single queue for random opponents. Two waiting players get a fresh room code. */
 export class Lobby extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    // Tarayıcının canlılık sinyali Durable Object'i uyandırmadan yanıtlanır.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
+  }
+
+  /** Şu an rastgele rakip bekleyen oyuncu sayısı. */
+  async waitingCount(): Promise<number> {
+    return this.waiting().length
+  }
+
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket gerekli', { status: 426 })
     const url = new URL(request.url)
     const name = (url.searchParams.get('name') ?? '').trim().slice(0, 20) || 'Oyuncu'
     const token = url.searchParams.get('token') ?? ''
     if (token.length < 16 || token.length > 80) return new Response('Geçersiz istek', { status: 400 })
+    // Aynı oyuncu ikinci sekmeden kuyruğa girerse eski bekleyişi kapanır; kendisiyle eşleşmez.
+    for (const old of this.waiting()) {
+      if ((old.deserializeAttachment() as LobbyAttachment).token !== token) continue
+      this.send(old, { type: 'error', message: 'Başka bir pencerede rakip aranıyor.' })
+      try { old.close(4001, 'replaced') } catch { /* already closed */ }
+    }
     const [client, server] = Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ name, token } satisfies LobbyAttachment)
@@ -114,7 +172,8 @@ export class Lobby extends DurableObject<Env> {
   }
 
   private waiting(): WebSocket[] {
-    return this.ctx.getWebSockets().filter((s) => !(s.deserializeAttachment() as LobbyAttachment | null)?.room)
+    // Kapanmakta olan bağlantılar kuyrukta sayılmaz; yoksa canlı oyuncular onlarla eşleşmeye çalışıp takılır.
+    return this.ctx.getWebSockets().filter((s) => s.readyState === 1 && !(s.deserializeAttachment() as LobbyAttachment | null)?.room)
   }
 
   private async pair(): Promise<void> {
@@ -184,9 +243,16 @@ function secureRandom(): number {
 }
 
 export class Room extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    // Tarayıcı birkaç saniyede bir "ping" yollar; yanıt nesneyi uyandırmadan verilir.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
+  }
+
   /** Creates an empty table. Used by the random match queue before it sends the code. */
   async ensure(): Promise<void> {
     if (await this.ctx.storage.get('room')) return
+    await this.ctx.storage.put('mode', 'quick' satisfies MatchMode)
     await this.ctx.storage.put('room', emptyRoom())
     await this.ctx.storage.put('idleAt', Date.now() + IDLE_MS)
     await this.ctx.storage.setAlarm(Date.now() + IDLE_MS)
@@ -280,8 +346,19 @@ export class Room extends DurableObject<Env> {
     // Counting must never interrupt a game.
     if (stats.length) await statsOf(this.env).add(stats).catch((error) => console.error('stats', error))
     const result = resultBetween(before, after)
-    if (result) await profilesOf(this.env).record(result).catch((error) => console.error('profiles', error))
+    if (result) {
+      const meta: GameMeta = { kind: outcomeKind(after) ?? 'single', mode: await this.mode(), at: Date.now() }
+      await profilesOf(this.env).record(result, meta).catch((error) => console.error('profiles', error))
+    }
     if (result && after.game?.winner) await this.rewardResult(after.game.winner, after)
+  }
+
+  /** Masa salondan mı, rastgele eşleşmeden mi, arkadaş davetinden mi açıldı. */
+  private async mode(): Promise<MatchMode> {
+    const saved = await this.ctx.storage.get<MatchMode>('mode')
+    if (saved) return saved
+    const code = (await this.ctx.storage.get<string>('code')) ?? ''
+    return salonOfTable('tavla', code) ? 'salon' : 'friend'
   }
 
   /** Tavla eli bitince iki oyuncunun çip hesabına (görev, seviye, haftalık sıralama) işlenir. */
@@ -300,6 +377,8 @@ export class Room extends DurableObject<Env> {
 
   async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {
     if (typeof raw !== 'string' || raw.length > 1000) return socket.close(1009, 'mesaj çok büyük')
+    // Otomatik yanıt kurulamadığı ortamlarda (yerel test) canlılık sinyali burada yanıtlanır.
+    if (raw === 'ping') { try { socket.send('pong') } catch { /* kapandı */ } return }
     try {
       const message = JSON.parse(raw) as ClientMessage
       const saved = await this.ctx.storage.get<RoomData>('room')
@@ -315,6 +394,14 @@ export class Room extends DurableObject<Env> {
         try {
           const joined = join(stored ?? emptyRoom(), message.token, message.name, secureRandom)
           room = joined.room
+          const seatInfo = room.seats[joined.seat]!
+          if (!seatInfo.id) room = { ...room, seats: { ...room.seats, [joined.seat]: { ...seatInfo, id: await publicIdOf(message.token) } } }
+          // Aynı oyuncu ikinci kez bağlandıysa (ikinci sekme ya da kopup gelen telefon) eski bağlantı kapanır.
+          for (const other of this.ctx.getWebSockets()) {
+            if (other === socket || this.seatOf(other) !== joined.seat) continue
+            this.send(other, { type: 'error', message: 'Bu masa başka bir pencerede açıldı.', fatal: true, reason: 'replaced' })
+            try { other.close(4001, 'replaced') } catch { /* already closed */ }
+          }
           const chips = typeof message.chips === 'string' && /^[a-z0-9-]{16,64}$/i.test(message.chips) ? message.chips : undefined
           socket.serializeAttachment({ seat: joined.seat, chips })
           this.lastActive.set(joined.seat, Date.now())
@@ -448,7 +535,7 @@ export default {
       if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
       const rows = await profilesOf(env).top()
       return Response.json(
-        rows.map(({ token: _token, ...row }) => row),
+        rows.map((row) => publicProfile(row)),
         { headers: { 'Cache-Control': 'no-store' } },
       )
     }
@@ -458,6 +545,19 @@ export default {
       if (!profile) return Response.json(null, { headers: { 'Cache-Control': 'no-store' } })
       const { token: _token, ...safe } = profile
       return Response.json(safe, { headers: { 'Cache-Control': 'no-store' } })
+    }
+    if (url.pathname === '/api/tavla/oyuncu') {
+      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+      const found = await profilesOf(env).byPublicId(url.searchParams.get('id') ?? '')
+      return Response.json(found, { headers: { 'Cache-Control': 'no-store' } })
+    }
+    if (url.pathname === '/api/tavla/canli') {
+      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+      const [tables, waiting] = await Promise.all([
+        liveTables(env, 'tavla'),
+        env.LOBBY.get(env.LOBBY.idFromName('lobi')).waitingCount().catch(() => 0),
+      ])
+      return Response.json({ ...tables, waiting }, { headers: { 'Cache-Control': 'no-store' } })
     }
     if (url.pathname === '/ws/quick') {
       return env.LOBBY.get(env.LOBBY.idFromName('lobi')).fetch(request)
