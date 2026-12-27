@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import PlayTimer from './PlayTimer'
 import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/chat'
+import ChatModeration, { useBlocked } from '../../site/ChatModeration'
+import InviteFriends from '../../site/InviteFriends'
 import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, placeAt, validMelds, type Slots } from '../shared/arrange'
 import { evaluateMeld101, isPair101 } from '../games/101/engine'
 import type { Tile } from '../games/okey/types'
@@ -19,7 +21,8 @@ function Face({ tile, okey, small }: { tile: Tile; okey: Tile; small?: boolean }
 }
 
 export default function Table({ kind, online, rules, onExit }: { kind: Kind; online: Online | null; rules?: TableRules; onExit: () => void }) {
-  const { view, names, chat, play, totals, deadline, error, status, send, say, next } = useTable(kind, online, rules)
+  const { view, names, pids, chat, play, totals, deadline, error, status, send, say, next } = useTable(kind, online, rules)
+  const blocked = useBlocked(Boolean(online))
   const [scoresOpen, setScoresOpen] = useState(false)
   // Tur süresi çubuğu: sıradaki oyuncunun kalan süresi (yalnız online, yalnız insan sırasında anlamlı).
   const [tick, setTick] = useState(() => Date.now())
@@ -232,7 +235,8 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
   }
 
   const unread = chat.filter((line) => line.at > seen && line.seat !== view.seat).length
-  const bubbles = recentBySeat(chat.filter((line) => !muted.includes(line.seat)), clock)
+  const hidden = (seat: number) => muted.includes(seat) || Boolean(pids[seat] && blocked.ids.has(pids[seat]!))
+  const bubbles = recentBySeat(chat.filter((line) => !hidden(line.seat)), clock)
 
   return (
     <div className="masa">
@@ -252,6 +256,7 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
             else void navigator.clipboard?.writeText(link)
           }}>Davet et</button>
           <button onClick={() => setChatOpen(!chatOpen)}>💬{unread > 0 && <em>{unread}</em>}</button>
+          {online && <InviteFriends game={kind} code={online.code} />}
         </> : <button onClick={next}>Yeni el</button>}
       </header>
       {deadline - tick > 3000 && !view.finished && <div className={`tur-suresi${view.turn === view.seat ? ' benim' : ''}`} aria-label="Kalan süre">
@@ -339,9 +344,10 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
       {online && chatOpen && <aside className="sohbet">
         <div className="sohbet-bas"><b>Masa sohbeti</b><button onClick={() => setChatOpen(false)}>✕</button></div>
         <ul>
-          {chat.filter((line) => !muted.includes(line.seat)).map((line) => (
+          {chat.filter((line) => !hidden(line.seat)).map((line) => (
             <li key={`${line.at}-${line.seat}`} className={line.seat === view.seat ? 'ben' : ''}>
-              {line.seat !== view.seat && <button title="Sessize al" onClick={() => setMuted([...muted, line.seat])}>{line.name} 🔇</button>}
+              {line.seat !== view.seat && <ChatModeration name={line.name} pid={pids[line.seat] ?? null} text={line.text} context={`${kind}:${online?.code ?? ''}`}
+                onMute={() => setMuted([...muted, line.seat])} onBlocked={blocked.add} />}
               <span>{line.text}</span>
             </li>
           ))}

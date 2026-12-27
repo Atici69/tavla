@@ -1,7 +1,13 @@
 import { cleanChat } from '../../src/site/chat'
-import { AVATARS, createSession, endSession, guestFor, playerFromSession, profileOf, SESSION_DAYS, updatePlayer, type PlayerRow } from './players'
+import { AVATARS, createSession, endSession, guestFor, issueTicket, playerFromSession, profileOf, SESSION_DAYS, updatePlayer, type PlayerRow } from './players'
+import { lookupPresence, pingPresence, PLACES, type Place, type PresenceEnv } from './presence'
+import {
+  acceptFriend, acceptInvite, block, blockedBy, friendsOf, inviteCodeOf, inviteToTable, markSeen, notificationsOf, removeFriend, report, requestFriend, SocialError, unblock,
+} from './social'
 
-export interface PlatformEnv { DB?: D1Database }
+export interface PlatformEnv extends PresenceEnv { DB?: D1Database }
+
+const PLAYER_ID = /^p_[0-9a-f]{20}$/
 
 export const SESSION_COOKIE = 'oyuncu'
 export const readCookies = (request: Request) => Object.fromEntries((request.headers.get('Cookie') ?? '').split(';').map((c) => c.trim().split('=')).filter((p) => p.length === 2).map(([k, v]) => [k, decodeURIComponent(v)]))
@@ -63,10 +69,72 @@ export async function platformFetch(request: Request, env: PlatformEnv): Promise
     if (raw) await endSession(db, raw)
     return json({ ok: true }, 200, [sessionCookie('', 0)])
   }
+  if (me) {
+    try {
+      const social = await socialRoutes(path, request, db, env, me)
+      if (social) return social
+    } catch (error) {
+      if (error instanceof SocialError) return json({ error: error.message }, 400)
+      throw error
+    }
+  } else if (SOCIAL_PATHS.some((p) => path.startsWith(p))) return json({ error: 'Önce oyuncu olarak gir.' }, 401)
   const other = path.match(/^oyuncu\/(p_[0-9a-f]{20})$/)
   if (other && request.method === 'GET') {
     const view = await profileOf(db, other[1])
     return view ? json(view) : json({ error: 'Oyuncu bulunamadı.' }, 404)
   }
   return json({ error: 'Bilinmeyen istek' }, 404)
+}
+
+const SOCIAL_PATHS = ['bilet', 'arkadaslar', 'davet', 'masa-daveti', 'bildirimler', 'engel', 'sikayet', 'durum']
+
+async function body<T>(request: Request): Promise<Partial<T>> {
+  return request.json<Partial<T>>().catch(() => ({}))
+}
+const idOf = (value: unknown) => {
+  const id = String(value ?? '')
+  if (!PLAYER_ID.test(id)) throw new SocialError('Oyuncu bulunamadı.')
+  return id
+}
+
+/** Arkadaşlık, davet, bildirim, engelleme, şikâyet ve çevrimiçi durum. Hepsi oturum ister. */
+async function socialRoutes(path: string, request: Request, db: D1Database, env: PlatformEnv, me: PlayerRow): Promise<Response | null> {
+  const post = request.method === 'POST'
+  if (path === 'arkadaslar' && request.method === 'GET') {
+    const friends = await friendsOf(db, me.id)
+    const online = await lookupPresence(env, friends.filter((f) => f.status === 'arkadas').map((f) => f.id))
+    return json({
+      friends: friends.map((f) => ({ ...f, place: online[f.id] ?? null })),
+      invite: await inviteCodeOf(db, me.id),
+      blocked: await blockedBy(db, me.id),
+    })
+  }
+  if (path === 'arkadaslar/istek' && post) return json({ status: await requestFriend(db, me.id, idOf((await body<{ id: string }>(request)).id)) })
+  if (path === 'arkadaslar/kabul' && post) return json({ status: await acceptFriend(db, me.id, idOf((await body<{ id: string }>(request)).id)) })
+  if (path === 'arkadaslar/sil' && post) { await removeFriend(db, me.id, idOf((await body<{ id: string }>(request)).id)); return json({ ok: true }) }
+  if (path === 'davet' && post) return json(await acceptInvite(db, me.id, String((await body<{ code: string }>(request)).code ?? '').toUpperCase()))
+  if (path === 'masa-daveti' && post) {
+    const b = await body<{ to: string; game: string; code: string }>(request)
+    await inviteToTable(db, me.id, idOf(b.to), String(b.game ?? ''), String(b.code ?? '').toUpperCase())
+    return json({ ok: true })
+  }
+  if (path === 'bildirimler' && request.method === 'GET') {
+    const list = await notificationsOf(db, me.id)
+    return json({ list, unseen: list.filter((n) => !n.seen).length })
+  }
+  if (path === 'bildirimler/goruldu' && post) { await markSeen(db, me.id); return json({ ok: true }) }
+  if (path === 'engelle' && post) { await block(db, me.id, idOf((await body<{ id: string }>(request)).id)); return json({ ok: true }) }
+  if (path === 'engel-kaldir' && post) { await unblock(db, me.id, idOf((await body<{ id: string }>(request)).id)); return json({ ok: true }) }
+  if (path === 'sikayet' && post) {
+    const b = await body<{ target: string; reason: string; context: string; text: string }>(request)
+    await report(db, me.id, idOf(b.target), String(b.reason ?? ''), String(b.context ?? ''), String(b.text ?? ''))
+    return json({ ok: true })
+  }
+  if (path === 'bilet' && post) return json({ bilet: await issueTicket(db, me.id) })
+  if (path === 'durum' && post) {
+    const place = String((await body<{ place: string }>(request)).place ?? 'merkez')
+    await pingPresence(env, me.id, ((PLACES as readonly string[]).includes(place) ? place : 'merkez') as Place)
+    return json({ ok: true })
+  }
+  return null
 }

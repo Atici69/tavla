@@ -183,3 +183,24 @@ export async function platformBackup(db: D1Database) {
     match_players: await all('SELECT * FROM match_players ORDER BY ended_at DESC LIMIT 40000'),
   }
 }
+
+/** Masa bileti: oturumdan alınır, 60 saniye geçerli, tek kullanımlık. Oyun anahtarı adres satırında gitmesin diye. */
+export const TICKET_MS = 60_000
+export async function issueTicket(db: D1Database, playerId: string, now = Date.now()): Promise<string> {
+  await ensureSchema(db)
+  const raw = random(24)
+  await db.batch([
+    db.prepare('DELETE FROM tickets WHERE until <= ?').bind(now),
+    db.prepare('INSERT INTO tickets (id, player_id, until) VALUES (?, ?, ?)').bind(await hashSession(raw), playerId, now + TICKET_MS),
+  ])
+  return raw
+}
+
+export async function redeemTicket(db: D1Database, raw: string, now = Date.now()): Promise<PlayerRow | null> {
+  if (!/^[0-9a-f]{48}$/.test(raw)) return null
+  await ensureSchema(db)
+  const id = await hashSession(raw)
+  const row = await db.prepare('SELECT p.* FROM tickets t JOIN players p ON p.id = t.player_id WHERE t.id = ? AND t.until > ?').bind(id, now).first<PlayerRow>()
+  await db.prepare('DELETE FROM tickets WHERE id = ?').bind(id).run()
+  return row
+}

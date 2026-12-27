@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePresence } from '../site/FriendsPanel'
 import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
 import WeeklyBoard from '../site/WeeklyBoard'
@@ -20,6 +21,7 @@ interface Row { name: string; wins: number; losses: number; points: number; rati
 
 export default function App() {
   const api = useProfile()
+  usePresence('tavla')
   const [name, setName] = useState(() => load('tavla-name'))
   const [invite, setInvite] = useState(codeFromUrl)
   const [profile, setProfile] = useState<Row | null>(null)

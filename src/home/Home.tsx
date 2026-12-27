@@ -5,6 +5,7 @@ import RewardsPanel from '../site/RewardsPanel'
 import WeeklyBoard from '../site/WeeklyBoard'
 import Snow from '../site/Snow'
 import PlayerCard from '../site/PlayerCard'
+import FriendsPanel, { NotesBell, usePresence } from '../site/FriendsPanel'
 import { t } from '../i18n'
 import { useProfile } from '../site/profile'
 import { newYearState } from '../site/rewards'
@@ -152,6 +153,7 @@ export default function Home() {
   })
 
   const api = useProfile()
+  usePresence('merkez')
 
   return (
     <div className="home">
@@ -166,6 +168,10 @@ export default function Home() {
         <section className="blok" id="profil">
           <h2>{t('profil.baslik')}</h2>
           <PlayerCard />
+        </section>
+        <section className="blok" id="arkadaslar">
+          <h2>Arkadaşlarım</h2>
+          <FriendsPanel />
         </section>
         <section className="blok">
           <h2>Ödüllerin</h2>
@@ -183,6 +189,7 @@ export default function Home() {
           <div><b>🛡️</b><h3>Adil oyun</h3><p>Taşlar ve zar sunucuda dağıtılır, hamleler sunucuda doğrulanır.</p></div>
         </section>
       </main>
+      <NotesBell />
       <footer className="foot">Gerçek parayla bahis yoktur; çipler oyun içidir. · <a href="/gizlilik.html">Gizlilik</a></footer>
     </div>
   )

@@ -1,0 +1,11 @@
+.mod{position:relative;display:inline-block}
+.mod-name{border:0;background:none;font-weight:800;cursor:pointer;padding:2px 4px;color:inherit}
+.mod-menu{position:absolute;left:0;top:100%;z-index:30;display:flex;flex-direction:column;min-width:180px;padding:6px;border-radius:12px;background:#fff;color:#1e1537;box-shadow:0 10px 30px #0004}
+.mod-menu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;font:inherit;cursor:pointer;min-height:40px}
+.mod-menu button:hover{background:#f3eefe}
+.mod-report{display:flex;gap:6px;padding:6px}
+.mod-report select{flex:1;font:inherit;padding:6px;border-radius:8px}
+.mod-report button{background:#ff2d95;color:#fff;font-weight:800}
+.mod-note{padding:6px 10px;color:#1b5e2f;font-weight:700}
+.invite-menu{right:0;left:auto;min-width:240px}
+.invite-title{padding:6px 10px}

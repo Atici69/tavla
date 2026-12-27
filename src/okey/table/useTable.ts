@@ -7,6 +7,8 @@ export interface Online { code: string; stake: number; rules?: TableRules }
 export interface TableDriver {
   view: View | null
   names: string[]
+  /** Koltuklardaki gerçek oyuncuların platform kimlikleri (bot koltuğu null). */
+  pids: (string | null)[]
   chat: ChatLine[]
   play: PlayInfo | null
   totals: Totals | null
@@ -21,7 +23,7 @@ export interface TableDriver {
 
 export function useTable(kind: Kind, online: Online | null, rules: TableRules = {}): TableDriver {
   const [match, setMatch] = useState<Match | null>(() => (online ? null : createMatch(kind, rules)))
-  const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[]; play?: PlayInfo | null; totals?: Totals | null; deadline?: number } | null>(null)
+  const [remote, setRemote] = useState<{ view: View; names: string[]; pids?: (string | null)[]; chat: ChatLine[]; play?: PlayInfo | null; totals?: Totals | null; deadline?: number } | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState(online ? 'Masaya bağlanılıyor…' : '')
   const socket = useRef<WebSocket | null>(null)
@@ -39,9 +41,14 @@ export function useTable(kind: Kind, online: Online | null, rules: TableRules = 
     if (!online) return
     let closed = false
     let retry = 0
-    const connect = () => {
+    const connect = async () => {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const query = new URLSearchParams({ token: playerToken(), name: playerName(), stake: String(online.stake), kat: online.rules?.folding ? '1' : '0', yardim: online.rules?.assisted === false ? '0' : '1', esli: online.rules?.partners ? '1' : '0' })
+      // Oturum varsa tek kullanımlık masa bileti alınır; yoksa (eski tarayıcı kaydı) anahtarla bağlanılır.
+      const ticket = await fetch('/api/platform/bilet', { method: 'POST', credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() as Promise<{ bilet: string }> : null)).catch(() => null)
+      if (closed) return
+      const who: Record<string, string> = ticket?.bilet ? { bilet: ticket.bilet } : { token: playerToken() }
+      const query = new URLSearchParams({ ...who, name: playerName(), stake: String(online.stake), kat: online.rules?.folding ? '1' : '0', yardim: online.rules?.assisted === false ? '0' : '1', esli: online.rules?.partners ? '1' : '0' })
       const ws = new WebSocket(`${scheme}://${location.host}/ws/${kind}/${online.code}?${query}`)
       socket.current = ws
       ws.onopen = () => setStatus('')
@@ -54,10 +61,10 @@ export function useTable(kind: Kind, online: Online | null, rules: TableRules = 
       ws.onclose = (event) => {
         if (closed || event.reason === 'başka sekme') return
         setStatus('Bağlantı koptu, yeniden deneniyor…')
-        retry = window.setTimeout(connect, 2000)
+        retry = window.setTimeout(() => void connect(), 2000)
       }
     }
-    connect()
+    void connect()
     return () => { closed = true; window.clearTimeout(retry); socket.current?.close() }
   }, [kind, online])
 
@@ -82,6 +89,7 @@ export function useTable(kind: Kind, online: Online | null, rules: TableRules = 
   return {
     view: online ? remote?.view ?? null : match && viewFor(match, 0),
     names: remote?.names ?? ['Sen', 'Arda', 'Deniz', 'Emre'],
+    pids: remote?.pids ?? [],
     chat: remote?.chat ?? [],
     play: remote?.play ?? null,
     totals: online ? remote?.totals ?? null : localTotals,

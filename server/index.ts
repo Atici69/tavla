@@ -10,6 +10,7 @@ import { reportTable, salonFetch } from './salons'
 import { siteFetch, type SiteEnv } from './site'
 import { platformFetch, type PlatformEnv } from './platform/routes'
 import { platformBackup } from './platform/players'
+import { closeReport, reportsFor } from './platform/social'
 import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 import type { PlayInfo } from '../src/okey/shared/protocol'
 import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
@@ -18,6 +19,7 @@ export { OkeyProfiles, OkeyTable } from './okey'
 export { SiteStore } from './site'
 export { SalonDirectory } from './salons'
 export { AccountStore } from './accounts'
+export { Presence } from './platform/presence'
 
 interface Env extends OkeyEnv, SiteEnv, AccountEnv, PlatformEnv {
   /** İstek hız sınırı (Cloudflare Rate Limiting). Yerel testte yoksa sınır uygulanmaz. */
@@ -385,6 +387,23 @@ async function rateLimited(request: Request, url: URL, env: Env): Promise<Respon
   return new Response('Çok fazla istek. Biraz bekleyip tekrar dene.', { status: 429, headers: { 'Retry-After': '60' } })
 }
 
+async function adminOk(request: Request, env: Env): Promise<Response | null> {
+  if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
+  const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  return (await sameSecret(given, env.ADMIN_KEY)) ? null : new Response('Yetkisiz', { status: 401 })
+}
+
+/** Yönetim paneli şikâyet kuyruğu: açık/kapalı şikâyetleri listeler, kapatır. */
+async function complaints(request: Request, url: URL, env: Env): Promise<Response> {
+  const denied = await adminOk(request, env)
+  if (denied) return denied
+  if (!env.DB) return Response.json({ error: 'Veritabanı bağlı değil' }, { status: 503 })
+  if (request.method === 'GET') return Response.json(await reportsFor(env.DB, url.searchParams.get('durum') === 'kapali' ? 'kapali' : 'acik'), { headers: { 'Cache-Control': 'no-store' } })
+  const close = url.pathname.match(/^\/api\/admin\/sikayetler\/(r_[0-9a-f]{20})\/kapat$/)
+  if (close && request.method === 'POST') { await closeReport(env.DB, close[1]); return Response.json({ ok: true }) }
+  return Response.json({ error: 'Bilinmeyen istek' }, { status: 404 })
+}
+
 /** Yönetici yedeği: çip defteri, haftalık sıralama, tavla profilleri ve hesaplar tek JSON dosyası olarak iner. */
 async function backup(request: Request, env: Env): Promise<Response> {
   if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
@@ -414,6 +433,7 @@ export default {
     const limited = await rateLimited(request, url, env)
     if (limited) return limited
     if (url.pathname === '/api/admin/yedek' && request.method === 'GET') return backup(request, env)
+    if (url.pathname.startsWith('/api/admin/sikayetler')) return complaints(request, url, env)
     const own = (await platformFetch(request, env)) ?? (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
     if (own) return own
     if (url.pathname === '/api/stats') {

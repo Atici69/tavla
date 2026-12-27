@@ -22,9 +22,22 @@ const ready = new WeakMap<D1Database, Promise<void>>()
 export function ensureSchema(db: D1Database): Promise<void> {
   let done = ready.get(db)
   if (!done) {
-    done = db.batch(SCHEMA.map((sql) => db.prepare(sql))).then(() => undefined)
+    done = db.batch([...SCHEMA, ...SOCIAL_SCHEMA].map((sql) => db.prepare(sql))).then(() => undefined)
     done.catch(() => ready.delete(db))
     ready.set(db, done)
   }
   return done
 }
+
+/** Aşama 2b: arkadaşlık, davet kodu, bildirim, engelleme, şikâyet. */
+export const SOCIAL_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS friendships (a TEXT NOT NULL, b TEXT NOT NULL, status TEXT NOT NULL, requested_by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))`,
+  `CREATE INDEX IF NOT EXISTS friendships_b ON friendships(b)`,
+  `CREATE TABLE IF NOT EXISTS invites (code TEXT PRIMARY KEY, player_id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, player_id TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS notifications_player ON notifications(player_id, at)`,
+  `CREATE TABLE IF NOT EXISTS blocks (player_id TEXT NOT NULL, blocked_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player_id, blocked_id))`,
+  `CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, reporter TEXT NOT NULL, target TEXT NOT NULL, reason TEXT NOT NULL, context TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'acik')`,
+  `CREATE INDEX IF NOT EXISTS reports_status ON reports(status, at)`,
+  `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, player_id TEXT NOT NULL, until INTEGER NOT NULL)`,
+]

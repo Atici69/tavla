@@ -24,7 +24,8 @@
     { "name": "OKEY_PROFILES", "class_name": "OkeyProfiles" },
     { "name": "SITE", "class_name": "SiteStore" },
     { "name": "SALONS", "class_name": "SalonDirectory" },
-    { "name": "ACCOUNTS", "class_name": "AccountStore" }
+    { "name": "ACCOUNTS", "class_name": "AccountStore" },
+    { "name": "PRESENCE", "class_name": "Presence" }
   ] },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
@@ -32,6 +33,7 @@
     { "tag": "v3", "new_sqlite_classes": ["Profiles"] },
     { "tag": "v4", "new_sqlite_classes": ["Lobby"] },
     { "tag": "v5", "new_sqlite_classes": ["OkeyTable", "OkeyProfiles", "SiteStore"] },
-    { "tag": "v6", "new_sqlite_classes": ["SalonDirectory", "AccountStore"] }
+    { "tag": "v6", "new_sqlite_classes": ["SalonDirectory", "AccountStore"] },
+    { "tag": "v7", "new_sqlite_classes": ["Presence"] }
   ]
 }

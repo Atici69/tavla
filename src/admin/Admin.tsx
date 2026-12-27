@@ -64,6 +64,50 @@ function MediaField({ label, value, onChange, upload, accept }: { label: string;
   )
 }
 
+interface Complaint { id: string; reporterName: string | null; targetName: string | null; target: string; reason: string; context: string; text: string; at: number; targetReports: number }
+const REASON_NAMES: Record<string, string> = { kufur: 'Küfür', taciz: 'Taciz', hile: 'Hile', spam: 'Spam', diger: 'Diğer' }
+
+/** Oyuncuların sohbetten gönderdiği şikâyetler ve tek tıkla veri yedeği. */
+function Complaints({ adminKey }: { adminKey: string }) {
+  const [list, setList] = useState<Complaint[] | null>(null)
+  const [error, setError] = useState('')
+  const refresh = () => call<Complaint[]>(adminKey, 'sikayetler').then(setList).catch((e: Error) => setError(e.message))
+  useEffect(() => { void refresh() }, [])
+  const close = async (id: string) => { await call(adminKey, `sikayetler/${id}/kapat`, { method: 'POST' }); await refresh() }
+  const backup = async () => {
+    const response = await fetch('/api/admin/yedek', { headers: { Authorization: `Bearer ${adminKey}` } })
+    if (!response.ok) { setError('Yedek alınamadı.'); return }
+    const url = URL.createObjectURL(await response.blob())
+    const a = document.createElement('a')
+    a.href = url; a.download = `ultra-oyun-yedek-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    URL.revokeObjectURL(url)
+  }
+  return (
+    <section>
+      <h2>Şikâyetler</h2>
+      <p className="hint">Oyuncuların masa sohbetinden gönderdiği şikâyetler. İnceledikten sonra kapat.</p>
+      {error && <p className="msg">{error}</p>}
+      {list === null ? <p className="hint">Yükleniyor…</p> : list.length === 0 ? <p className="hint">Açık şikâyet yok.</p> : (
+        <ul className="library">
+          {list.map((c) => (
+            <li key={c.id}>
+              <div>
+                <b>{c.targetName ?? c.target} · {REASON_NAMES[c.reason] ?? c.reason}{c.targetReports > 1 ? ` · toplam ${c.targetReports} şikâyet` : ''}</b>
+                <small>{new Date(c.at).toLocaleString('tr-TR')} · şikâyet eden: {c.reporterName ?? '?'} · masa: {c.context || '-'}</small>
+                {c.text && <small>Mesaj: “{c.text}”</small>}
+              </div>
+              <button onClick={() => void close(c.id)}>Kapat</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2>Yedek</h2>
+      <p className="hint">Çip defteri, haftalık sıralama, profiller, hesaplar ve maç geçmişi tek dosya olarak iner.</p>
+      <button className="add" onClick={() => void backup()}>Yedeği indir</button>
+    </section>
+  )
+}
+
 export default function Admin() {
   const [key, setKey] = useState(readKey)
   const [typed, setTyped] = useState('')
@@ -194,6 +238,8 @@ export default function Admin() {
         ))}
         <button className="add" onClick={() => edit({ ...content, videos: [...content.videos, { title: 'Yeni video', url: '', poster: '' }] })}>+ Video ekle</button>
       </section>
+
+      <Complaints adminKey={key} />
 
       <section>
         <h2>Yüklenen dosyalar</h2>
