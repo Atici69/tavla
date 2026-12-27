@@ -2,6 +2,10 @@ import type { GameId, GameModule } from './core/types'
 import { domino } from './domino/rules'
 import { kizma } from './kizma/rules'
 import { emlak } from './emlak/rules'
+import { satranc } from './satranc/rules'
+import { dama } from './dama/rules'
+import { dorttas } from './dorttas/rules'
+import { reversi } from './reversi/rules'
 
 export interface GameInfo {
   id: GameId
@@ -56,6 +60,44 @@ register(emlak, {
     'Başlangıç karesinden her geçişte 200 altın alırsın. Vergiler Festival kumbarasında birikir, Festival karesine gelen hepsini alır.',
     'Çift atan bir kez daha atar. Borcunu ödeyemeyen evlerini ve arsalarını bankaya yarı fiyatına satar; yetmezse iflas eder.',
     'Tek oyuncu kalınca ya da her oyuncu 30 tur oynayınca en zengin oyuncu kazanır.',
+  ],
+})
+
+register(satranc, {
+  name: 'Satranç', line: 'Şahı mat et, ustalığını göster.', emoji: '♟️', kind: 'strateji', prefix: 'SATR',
+  help: [
+    'Beyaz başlar. Her taş kendi biçimiyle hareket eder; amaç rakip şahı kaçamayacağı biçimde tehdit etmektir (mat).',
+    'Rok: şah ve kale hiç oynamadıysa, aradaki kareler boşsa ve şah tehdit altından geçmiyorsa yapılır.',
+    'Geçerken alma: iki kare ilerleyen piyon, yanındaki rakip piyon tarafından bir sonraki hamlede alınabilir.',
+    'Son sıraya ulaşan piyon vezir, kale, fil ya da ata dönüşür.',
+    'Pat, 50 hamle boyunca piyon oynanmaması ve taş alınmaması, aynı konumun üç kez tekrarı ve mat edecek taş kalmaması beraberliktir.',
+  ],
+})
+register(dama, {
+  name: 'Dama', line: 'Türk daması: alma zorunlu, dama uzaktan alır.', emoji: '⛀', kind: 'strateji', prefix: 'DAMA',
+  help: [
+    'Her oyuncunun 16 taşı vardır. Beyaz başlar.',
+    'Taşlar bir kare ileri ya da yana gider, geri gidemez.',
+    'Rakip taşın ardındaki kare boşsa üstünden atlayıp alırsın. Alma zorunludur; birden çok yol varsa en çok taş alan yol oynanır.',
+    'Son sıraya ulaşan taş dama olur. Dama dört yönde istediği kadar gider, uzaktaki taşı da alır.',
+    'Taşları biten ya da oynayacak hamlesi kalmayan kaybeder. İkişer dama kalırsa ya da 50 hamle taş alınmazsa berabere.',
+  ],
+})
+register(dorttas, {
+  name: 'Dört Taş', line: 'Dört taşını yan yana diz.', emoji: '🔴', kind: 'strateji', prefix: 'DORT',
+  help: [
+    'Taşını bir sütuna bırakırsın, taş o sütunun en altındaki boş kareye düşer.',
+    'Yatay, dikey ya da çapraz dört taşını yan yana ilk dizen kazanır.',
+    'Tahta dolar ve kimse dizemezse oyun berabere biter.',
+  ],
+})
+register(reversi, {
+  name: 'Reversi', line: 'Rakip taşlarını kendi rengine çevir.', emoji: '⚫', kind: 'strateji', prefix: 'REVR',
+  help: [
+    'Siyah başlar. Taşını, rakip taşlarını kendi iki taşının arasında bırakacak bir kareye koyarsın; aradaki taşlar senin rengine döner.',
+    'Bir hamlede birden çok yönde taş çevrilebilir.',
+    'Oynayacak yerin yoksa sıra rakibe geçer. İkiniz de oynayamazsanız oyun biter.',
+    'Tahtada en çok taşı olan kazanır.',
   ],
 })
 

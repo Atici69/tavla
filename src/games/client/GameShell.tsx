@@ -5,12 +5,13 @@ import { useGame, type Mode } from './useGame'
 import DominoBoard from './DominoBoard'
 import KizmaBoard from './KizmaBoard'
 import EmlakBoard from './EmlakBoard'
+import { ChessBoard, DamaBoard, DortBoard, ReversiBoard } from './StrategyBoards'
 import ChatModeration, { useBlocked } from '../../site/ChatModeration'
 import InviteFriends from '../../site/InviteFriends'
 import { QUICK_LINES } from '../../site/chat'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const BOARDS: Partial<Record<GameId, ComponentType<any>>> = { domino: DominoBoard, kizma: KizmaBoard, emlak: EmlakBoard }
+export const BOARDS: Partial<Record<GameId, ComponentType<any>>> = { domino: DominoBoard, kizma: KizmaBoard, emlak: EmlakBoard, satranc: ChessBoard, dama: DamaBoard, dorttas: DortBoard, reversi: ReversiBoard }
 
 /** Ortak masa çerçevesi: oyuncular, süre, izleyici sayısı, sohbet, arkadaş çağırma, sonuç ve rövanş. */
 export default function GameShell({ id, mode, onExit }: { id: GameId; mode: Mode; onExit: () => void }) {
