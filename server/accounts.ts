@@ -49,7 +49,22 @@ export class AccountStore extends DurableObject<AccountEnv> {
     await this.ctx.storage.put(key, account)
     const session = random(32)
     await this.ctx.storage.put(`s:${session}`, { key, until: Date.now() + SESSION_DAYS * 86_400_000 })
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 86_400_000)
     return session
+  }
+
+  /** Günde bir kez süresi geçmiş oturumları siler. */
+  async alarm() {
+    const now = Date.now()
+    const sessions = await this.ctx.storage.list<{ until: number }>({ prefix: 's:', limit: 5000 })
+    const expired = [...sessions].filter(([, s]) => s.until < now).map(([key]) => key)
+    for (let i = 0; i < expired.length; i += 128) await this.ctx.storage.delete(expired.slice(i, i + 128))
+    await this.ctx.storage.setAlarm(now + 86_400_000)
+  }
+
+  /** Yönetici yedeği: hesaplar (oturumlar hariç). */
+  async exportAll(): Promise<Record<string, Account>> {
+    return Object.fromEntries(await this.ctx.storage.list<Account>({ prefix: 'a:' }))
   }
 
   async me(session: string): Promise<PublicAccount | null> {

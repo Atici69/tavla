@@ -22,6 +22,9 @@ export { SalonDirectory } from './salons'
 export { AccountStore } from './accounts'
 
 interface Env extends OkeyEnv, SiteEnv, AccountEnv {
+  /** İstek hız sınırı (Cloudflare Rate Limiting). Yerel testte yoksa sınır uygulanmaz. */
+  API_LIMIT?: RateLimit
+  WS_LIMIT?: RateLimit
   ROOMS: DurableObjectNamespace<Room>
   STATS: DurableObjectNamespace<Stats>
   PROFILES: DurableObjectNamespace<Profiles>
@@ -93,6 +96,13 @@ export class Profiles extends DurableObject<Env> {
 
   async top(): Promise<PlayerProfile[]> {
     return (await this.board()).slice(0, 20)
+  }
+
+  /** Yönetici yedeği: bütün tavla profilleri (eski tek parça kayıt + oyuncu başına anahtarlar). */
+  async exportAll(): Promise<Record<string, PlayerProfile>> {
+    const all: Record<string, PlayerProfile> = { ...(await this.legacy()) }
+    for (const [key, p] of await this.ctx.storage.list<PlayerProfile>({ prefix: 'p:' })) all[key.slice(2)] = p
+    return all
   }
 
   async getProfile(token: string): Promise<PlayerProfile | null> {
@@ -443,6 +453,41 @@ export class Room extends DurableObject<Env> {
   }
 }
 
+/**
+ * IP başına istek sınırı. Türkiye'de mobil operatörlerde birçok kullanıcı aynı IP'yi paylaştığı için sınırlar geniş tutuldu:
+ * dakikada 600 API isteği, 120 yeni masa bağlantısı.
+ */
+async function rateLimited(request: Request, url: URL, env: Env): Promise<Response | null> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? ''
+  if (!ip) return null
+  const ws = url.pathname.startsWith('/ws/')
+  const limiter = ws ? env.WS_LIMIT : url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') ? env.API_LIMIT : undefined
+  if (!limiter) return null
+  try {
+    const { success } = await limiter.limit({ key: `${ws ? 'ws' : 'api'}:${ip}` })
+    if (success) return null
+  } catch { return null }
+  return new Response('Çok fazla istek. Biraz bekleyip tekrar dene.', { status: 429, headers: { 'Retry-After': '60' } })
+}
+
+/** Yönetici yedeği: çip defteri, haftalık sıralama, tavla profilleri ve hesaplar tek JSON dosyası olarak iner. */
+async function backup(request: Request, env: Env): Promise<Response> {
+  if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
+  const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  if (!(await sameSecret(given, env.ADMIN_KEY))) return new Response('Yetkisiz', { status: 401 })
+  const okey = await env.OKEY_PROFILES.get(env.OKEY_PROFILES.idFromName('all')).fetch('https://profiles/internal/export')
+  const body = {
+    at: new Date().toISOString(),
+    okey: await okey.json(),
+    tavla: await profilesOf(env).exportAll(),
+    accounts: await env.ACCOUNTS.get(env.ACCOUNTS.idFromName('hesaplar')).exportAll(),
+  }
+  const day = body.at.slice(0, 10)
+  return new Response(JSON.stringify(body), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="ultra-oyun-yedek-${day}.json"` },
+  })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -450,6 +495,9 @@ export default {
     if (url.hostname === 'okey.ultraentegre.site') return Response.redirect(`https://ultraentegre.site/okey/${url.search}`, 301)
     // Giriş çerezleri ve Google/Facebook dönüş adresi tek alan adında olsun.
     if (url.hostname === 'www.ultraentegre.site') return Response.redirect(`https://ultraentegre.site${url.pathname}${url.search}`, 301)
+    const limited = await rateLimited(request, url, env)
+    if (limited) return limited
+    if (url.pathname === '/api/admin/yedek' && request.method === 'GET') return backup(request, env)
     const own = (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
     if (own) return own
     if (url.pathname === '/api/stats') {

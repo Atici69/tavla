@@ -9,6 +9,7 @@
     "test": "vitest run",
     "deploy": "npm run build && wrangler deploy",
     "lint": "eslint .",
+    "check": "tsc -p tsconfig.json && eslint . && vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -24,7 +25,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^15.15.0",
+    "globals": "^17.15.1",
     "jsdom": "^25.0.1",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.77.0",
