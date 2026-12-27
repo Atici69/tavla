@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import PlayTimer from './PlayTimer'
 import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/chat'
 import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, validMelds, type Slots } from '../shared/arrange'
 import { evaluateMeld101, isPair101 } from '../games/101/engine'
@@ -18,7 +19,7 @@ function Face({ tile, okey, small }: { tile: Tile; okey: Tile; small?: boolean }
 }
 
 export default function Table({ kind, online, onExit }: { kind: Kind; online: Online | null; onExit: () => void }) {
-  const { view, names, chat, error, status, send, say, next } = useTable(kind, online)
+  const { view, names, chat, play, error, status, send, say, next } = useTable(kind, online)
   const [cols, setCols] = useState(() => (window.innerWidth < 700 ? 13 : 16))
   const [slots, setSlots] = useState<Slots>([])
   const [selected, setSelected] = useState<string | null>(null)
@@ -171,6 +172,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
       <header>
         <button onClick={onExit}>← Lobi</button>
         <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small> · Masa {online.code}</small>}</strong>
+        {online && <PlayTimer play={play} />}
         {online ? <>
           <button onClick={() => {
             const link = `${location.origin}/okey/?oyun=${kind}&masa=${online.code}`

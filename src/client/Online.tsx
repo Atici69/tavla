@@ -3,6 +3,9 @@ import { opponentOf, type ClientMessage, type RoomView, type ServerMessage } fro
 import AdSlot from './AdSlot'
 import Board from './Board'
 import Chat from './Chat'
+import PlayTimer from '../okey/table/PlayTimer'
+import { playerToken as chipToken } from '../okey/table/player'
+import type { PlayInfo } from '../okey/shared/protocol'
 import { BUBBLE_MS, recentBySeat } from '../site/chat'
 import Result from './Result'
 import { playerToken, save, socketUrl } from './storage'
@@ -13,6 +16,7 @@ export default function Online({ code, name, create, onExit }: { code: string; n
   const [error, setError] = useState('')
   const [fatal, setFatal] = useState('')
   const [copied, setCopied] = useState(false)
+  const [play, setPlay] = useState<PlayInfo | null>(null)
   const [clock, setClock] = useState(() => Date.now())
   const socket = useRef<WebSocket | null>(null)
   // Sunucu saati ile tarayıcı saati arasındaki fark (milisaniye).
@@ -27,13 +31,14 @@ export default function Online({ code, name, create, onExit }: { code: string; n
       socket.current = ws
       ws.onopen = () => {
         setConnected(true)
-        ws.send(JSON.stringify({ type: 'join', token: playerToken(), name, create } satisfies ClientMessage))
+        ws.send(JSON.stringify({ type: 'join', token: playerToken(), name, create, chips: chipToken() } satisfies ClientMessage))
       }
       ws.onmessage = (event) => {
         const message = JSON.parse(event.data) as ServerMessage
         if (message.type === 'state') {
           offset.current = message.room.now - Date.now()
           setRoom(message.room)
+          setPlay(message.play ?? null)
           save('tavla-room', code)
           setError('')
           history.replaceState(null, '', `/?oda=${code}`)
@@ -145,6 +150,7 @@ export default function Online({ code, name, create, onExit }: { code: string; n
 
   return (
     <main className="stack-page play">
+      <div className="sure-satiri"><PlayTimer play={play} /></div>
       <header className="scorebar">
         <div className={current.currentPlayer === you ? 'active' : ''}><i className={`checker ${you}`} /><b>{room.names[you]}</b><strong>{room.score[you]}</strong>{bubbles.get(you) && <span className="balon">{bubbles.get(you)}</span>}</div>
         <div className={current.currentPlayer === rival ? 'active' : ''}><strong>{room.score[rival]}</strong><b>{room.names[rival]}</b><i className={`checker ${rival}`} />{bubbles.get(rival) && <span className="balon">{bubbles.get(rival)}</span>}</div>

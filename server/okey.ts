@@ -3,6 +3,7 @@ import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, ty
 
 import { reportTable, type SalonEnv } from './salons'
 import { cleanChat } from '../src/site/chat'
+import { addPlay, MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 
 export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace }
 type Env = OkeyEnv
@@ -52,12 +53,19 @@ export class OkeyProfiles {
       profile.chips -= stake
       profile.played += 1
     }
+    let award = 0
+    if (url.pathname === '/internal/play') {
+      const result = addPlay(profile.play, Date.now(), Number(body.ms))
+      profile.play = result.play
+      award = result.award
+      profile.chips += award
+    }
     if (url.pathname === '/internal/pay') {
       profile.chips += Number(body.amount)
       if (body.win) profile.wins += 1
     }
     await this.state.storage.put(key, profile)
-    return json({ ...profile, bonusReady: profile.bonusDay !== today })
+    return json({ ...profile, bonusReady: profile.bonusDay !== today, award })
   }
 }
 
@@ -71,6 +79,9 @@ export class OkeyTable {
   private saved: Saved | null = null
   private lastChat = new Map<number, number>()
   private lastReport = ''
+  // Oynama süresi ödülü: koltuğun son hamlesi ve profilden gelen süre durumu (yalnızca bellekte).
+  private lastActive = new Map<number, number>()
+  private plays = new Map<number, { ms: number; tier: number; chips: number; award: number; awardAt: number }>()
 
   constructor(private state: DurableObjectState, private env: Env) {
     state.blockConcurrencyWhile(async () => { this.saved = (await state.storage.get<Saved>('table')) ?? null })
@@ -124,6 +135,8 @@ export class OkeyTable {
 
     for (const old of this.state.getWebSockets(String(seat))) old.close(1000, 'başka sekme')
     this.state.acceptWebSocket(pair[1], [String(seat)])
+    this.lastActive.set(seat, Date.now())
+    await this.creditPlay(seat, 0)
     await this.commit()
     return new Response(null, { status: 101, webSocket: pair[0] })
   }
@@ -144,13 +157,38 @@ export class OkeyTable {
       } else if (message.t === 'action') {
         if (saved.match.game.finished) return
         saved.match = apply(saved.match, seat, message.action as Action)
+        await this.activity(seat)
         await this.commit()
       } else if (message.t === 'next' && saved.match.game.finished) {
+        await this.activity(seat)
         await this.newHand()
       }
     } catch (error) {
       socket.send(JSON.stringify({ t: 'error', message: error instanceof Error ? error.message : 'Hamle yapılamadı.' }))
     }
+  }
+
+  /** Oyuncunun kendi yaptığı hamle: son hamleden bu yana geçen süre (en fazla 2 dakika) ödül süresine eklenir. */
+  private async activity(seat: number) {
+    const now = Date.now()
+    const gap = Math.min(now - (this.lastActive.get(seat) ?? now), MAX_GAP_MS)
+    this.lastActive.set(seat, now)
+    if (gap >= 1000) await this.creditPlay(seat, gap)
+  }
+
+  private async creditPlay(seat: number, ms: number) {
+    const player = this.saved?.seats[seat]
+    if (!player) return
+    try {
+      const response = await this.profile('/internal/play', { token: player.token, ms })
+      if (!response.ok) return
+      const p = await response.json<Profile & { play?: PlayState; award: number }>()
+      const before = this.plays.get(seat)
+      this.plays.set(seat, {
+        ms: p.play?.ms ?? 0, tier: p.play?.tier ?? 0, chips: p.chips,
+        award: p.award || (before?.award ?? 0), awardAt: p.award ? Date.now() : (before?.awardAt ?? 0),
+      })
+    } catch { /* ödül sayacı oyunu durdurmaz */ }
   }
 
   private async newHand() {
@@ -205,7 +243,7 @@ export class OkeyTable {
     }
     const names = saved.seats.map((s, i) => s?.name ?? BOT_NAMES[i])
     for (let seat = 0; seat < 4; seat += 1) {
-      const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, chat: saved.chat, stake: saved.stake, deadline: saved.deadline })
+      const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, chat: saved.chat, stake: saved.stake, deadline: saved.deadline, play: this.plays.get(seat) ?? null })
       for (const socket of this.state.getWebSockets(String(seat))) {
         if (socket.readyState === WebSocket.OPEN) socket.send(data)
       }

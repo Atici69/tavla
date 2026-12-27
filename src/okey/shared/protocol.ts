@@ -1,12 +1,15 @@
 import type { Action, View } from './match'
+import type { PlayState } from '../../site/playtime'
 
 export const STAKES = [100, 500, 2500]
 export const START_CHIPS = 5000
 export const DAILY_BONUS = 1000
 
-export interface Profile { name: string; chips: number; wins: number; played: number; bonusDay: string; bonusReady?: boolean }
+export interface Profile { name: string; chips: number; wins: number; played: number; bonusDay: string; bonusReady?: boolean; play?: PlayState }
+/** Masada gösterilen oynama süresi ödülü durumu. awardAt, son ödülün geldiği an (bildirim bir kez gösterilir). */
+export interface PlayInfo { ms: number; tier: number; chips: number; award: number; awardAt: number }
 export interface ChatLine { seat: number; name: string; text: string; at: number }
 export type ClientMessage = { t: 'action'; action: Action } | { t: 'chat'; text: string } | { t: 'next' }
 export type ServerMessage =
-  | { t: 'state'; view: View; names: string[]; chat: ChatLine[]; stake: number; deadline: number }
+  | { t: 'state'; view: View; names: string[]; chat: ChatLine[]; stake: number; deadline: number; play?: PlayInfo | null }
   | { t: 'error' | 'fatal'; message: string }

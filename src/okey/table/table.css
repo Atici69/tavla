@@ -89,3 +89,8 @@
 @keyframes balon-gel{from{opacity:0;transform:translateX(-50%) translateY(4px)}}
 .rakip.sol .balon,.rakip.sag .balon{animation:none}
 .hazir.emoji button{font-size:18px;padding:4px 8px}
+/* Süre ödülü sayacı */
+.sure-odulu{position:relative;display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:linear-gradient(90deg,#3b2a0c,#5a3d0e);border:1px solid #f0d18366;color:#ffe7a8;font-size:13px;font-weight:700;white-space:nowrap}
+.sure-odulu b{color:#ffd45c}
+.odul-bildirim{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:80;background:#ffd45c;color:#3b2a0c;font-style:normal;font-weight:800;padding:8px 14px;border-radius:12px;box-shadow:0 8px 24px #0006;animation:balon-gel .3s ease-out}
+@media(max-width:560px){.sure-odulu{font-size:11px;padding:3px 8px;gap:5px}.masa header strong small{display:none}}

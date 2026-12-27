@@ -39,7 +39,7 @@ export interface RoomData {
 }
 
 export type ClientMessage =
-  | { type: 'join'; token: string; name: string; create: boolean }
+  | { type: 'join'; token: string; name: string; create: boolean; chips?: string }
   | { type: 'roll' }
   | { type: 'move'; move: BackgammonMove }
   | { type: 'pass' }
@@ -72,7 +72,7 @@ export interface RoomView {
 }
 
 export type ServerMessage =
-  | { type: 'state'; room: RoomView }
+  | { type: 'state'; room: RoomView; play?: import('../okey/shared/protocol').PlayInfo | null }
   | { type: 'error'; message: string; fatal?: boolean }
 
 export const opponentOf = (p: BackgammonPlayer): BackgammonPlayer => (p === 'white' ? 'black' : 'white')

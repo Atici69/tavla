@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apply, botTurn, createMatch, turnSeat, viewFor, type Action, type Kind, type Match, type View } from '../shared/match'
-import type { ChatLine, ServerMessage } from '../shared/protocol'
+import type { ChatLine, PlayInfo, ServerMessage } from '../shared/protocol'
 import { playerName, playerToken } from './player'
 
 export interface Online { code: string; stake: number }
@@ -8,6 +8,7 @@ export interface TableDriver {
   view: View | null
   names: string[]
   chat: ChatLine[]
+  play: PlayInfo | null
   error: string
   status: string
   send: (action: Action) => void
@@ -17,7 +18,7 @@ export interface TableDriver {
 
 export function useTable(kind: Kind, online: Online | null): TableDriver {
   const [match, setMatch] = useState<Match | null>(() => (online ? null : createMatch(kind)))
-  const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[] } | null>(null)
+  const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[]; play?: PlayInfo | null } | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState(online ? 'Masaya bağlanılıyor…' : '')
   const socket = useRef<WebSocket | null>(null)
@@ -69,6 +70,7 @@ export function useTable(kind: Kind, online: Online | null): TableDriver {
     view: online ? remote?.view ?? null : match && viewFor(match, 0),
     names: remote?.names ?? ['Sen', 'Arda', 'Deniz', 'Emre'],
     chat: remote?.chat ?? [],
+    play: remote?.play ?? null,
     error, status, send,
     say: (text) => socket.current?.send(JSON.stringify({ t: 'chat', text })),
     next: () => {

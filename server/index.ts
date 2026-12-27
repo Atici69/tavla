@@ -8,6 +8,8 @@ import { okeyFetch, type OkeyEnv } from './okey'
 import { accountFetch, type AccountEnv } from './accounts'
 import { reportTable, salonFetch } from './salons'
 import { siteFetch, type SiteEnv } from './site'
+import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
+import type { PlayInfo } from '../src/okey/shared/protocol'
 import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
 
 export { OkeyProfiles, OkeyTable } from './okey'
@@ -194,6 +196,37 @@ export class Room extends DurableObject<Env> {
     return (socket.deserializeAttachment() as { seat: BackgammonPlayer } | null)?.seat ?? null
   }
 
+  // Oynama süresi ödülü: çipler okey çip hesabına yazılır (tarayıcının okey anahtarı join ile gelir).
+  private lastActive = new Map<BackgammonPlayer, number>()
+  private plays = new Map<BackgammonPlayer, PlayInfo>()
+
+  private chipTokenOf(socket: WebSocket): string | null {
+    return (socket.deserializeAttachment() as { chips?: string } | null)?.chips ?? null
+  }
+
+  private async creditPlay(socket: WebSocket, seat: BackgammonPlayer, ms: number) {
+    const token = this.chipTokenOf(socket)
+    if (!token) return
+    try {
+      const stub = this.env.OKEY_PROFILES.get(this.env.OKEY_PROFILES.idFromName('all'))
+      const response = await stub.fetch('https://profiles/internal/play', { method: 'POST', body: JSON.stringify({ token, ms }) })
+      if (!response.ok) return
+      const p = await response.json<{ chips: number; play?: PlayState; award: number }>()
+      const before = this.plays.get(seat)
+      this.plays.set(seat, {
+        ms: p.play?.ms ?? 0, tier: p.play?.tier ?? 0, chips: p.chips,
+        award: p.award || (before?.award ?? 0), awardAt: p.award ? Date.now() : (before?.awardAt ?? 0),
+      })
+    } catch { /* ödül sayacı oyunu durdurmaz */ }
+  }
+
+  private async activity(socket: WebSocket, seat: BackgammonPlayer) {
+    const now = Date.now()
+    const gap = Math.min(now - (this.lastActive.get(seat) ?? now), MAX_GAP_MS)
+    this.lastActive.set(seat, now)
+    if (gap >= 1000) await this.creditPlay(socket, seat, gap)
+  }
+
   private broadcast(room: RoomData, closing?: WebSocket) {
     const sockets = this.ctx.getWebSockets().filter((s) => s !== closing)
     const online = {
@@ -202,7 +235,7 @@ export class Room extends DurableObject<Env> {
     }
     for (const socket of sockets) {
       const seat = this.seatOf(socket)
-      if (seat) this.send(socket, { type: 'state', room: viewFor(room, seat, online) })
+      if (seat) this.send(socket, { type: 'state', room: viewFor(room, seat, online), play: this.plays.get(seat) ?? null })
     }
     this.ctx.waitUntil(this.report(room, online))
   }
@@ -253,7 +286,10 @@ export class Room extends DurableObject<Env> {
         try {
           const joined = join(stored ?? emptyRoom(), message.token, message.name, secureRandom)
           room = joined.room
-          socket.serializeAttachment({ seat: joined.seat })
+          const chips = typeof message.chips === 'string' && /^[a-z0-9-]{16,64}$/i.test(message.chips) ? message.chips : undefined
+          socket.serializeAttachment({ seat: joined.seat, chips })
+          this.lastActive.set(joined.seat, Date.now())
+          await this.creditPlay(socket, joined.seat, 0)
         } catch (error) {
           return this.send(socket, { type: 'error', message: (error as Error).message, fatal: true })
         }
@@ -261,6 +297,7 @@ export class Room extends DurableObject<Env> {
         const seat = this.seatOf(socket)
         if (!seat || !stored) throw new Error('Önce masaya katılmalısın.')
         room = act(stored, seat, message, secureRandom)
+        if (message.type !== 'say') await this.activity(socket, seat)
       }
       await this.ctx.storage.put('room', room)
       await this.schedule(room)
