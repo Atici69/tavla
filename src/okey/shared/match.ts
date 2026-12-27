@@ -44,9 +44,10 @@ export type Action =
 /** 101 masa kuralları: katlamalı ve yardımlı (sayaç, ipuçları; yardımsızda hatalı açış 101 ceza). */
 export interface TableRules { folding?: boolean; assisted?: boolean; partners?: boolean }
 
-export function createMatch(kind: Kind, rules: TableRules = {}): Match {
-  if (kind === '101') return { kind, game: S.createGameState101(SEATS, SEATS[0], Math.random, { folding: rules.folding }), assisted: rules.assisted !== false, partners: Boolean(rules.partners) }
-  const round = createRound()
+/** random: sunucu güvenli rastgele sayı verir (crypto); tarayıcıdaki bilgisayar oyunu Math.random kullanır. */
+export function createMatch(kind: Kind, rules: TableRules = {}, random: () => number = Math.random): Match {
+  if (kind === '101') return { kind, game: S.createGameState101(SEATS, SEATS[0], random, { folding: rules.folding }), assisted: rules.assisted !== false, partners: Boolean(rules.partners) }
+  const round = createRound(random)
   const dealt = dealRound(round, SEATS, SEATS[0])
   return { kind, game: createGameState(dealt.hands, dealt.wall, SEATS[0]), indicator: round.indicator, okey: round.okey }
 }

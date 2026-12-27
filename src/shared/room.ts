@@ -156,7 +156,7 @@ export function join(
   return { room: next, seat }
 }
 
-function settle(room: RoomData, game: BackgammonState, now: number): RoomData {
+function settle(room: RoomData, game: BackgammonState, _now: number): RoomData {
   const result = getBackgammonResult(game, room.cube.value)
   const next: RoomData = {
     ...room,

@@ -1,5 +1,7 @@
 import { addTotals, apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type Totals } from '../src/okey/shared/match'
-import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
+import { opId, payouts } from '../src/okey/shared/payouts'
+import { publicTop, updateTop, type TopRow } from '../src/site/leaderboard'
+import { STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
 import { cleanChat } from '../src/site/chat'
@@ -12,6 +14,10 @@ type Env = OkeyEnv
 const TOKEN = /^[a-z0-9-]{16,64}$/i
 const cleanName = (value: unknown) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Oyuncu'
 const json = (data: unknown, status = 200) => Response.json(data, { status })
+/** Taş karma ve botların rastgele seçimi için güvenli rastgele sayı (Math.random tahmin edilebilir). */
+const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
+/** İşlem kimlikleri bu süre saklanır; aynı işlem bu süre içinde tekrar gelirse uygulanmaz. */
+const OP_KEEP_MS = 7 * 86_400_000
 
 /** Okey ve 101 istekleri. Bu oyunlara ait olmayan bir yol için null döner. */
 export async function okeyFetch(request: Request, env: Env): Promise<Response | null> {
@@ -39,11 +45,34 @@ export class OkeyProfiles {
     await this.state.storage.put(key, row)
   }
 
+  /** Sıralama önbelleği; yoksa (ilk kez) bütün profillerden bir kez kurulur. */
+  private async top(): Promise<TopRow[]> {
+    const saved = await this.state.storage.get<TopRow[]>('top')
+    if (saved) return saved
+    let top: TopRow[] = []
+    const all = await this.state.storage.list<Profile>({ prefix: 'p:' })
+    for (const [key, p] of all) top = updateTop(top, { token: key.slice(2), name: p.name, chips: p.chips })
+    await this.state.storage.put('top', top)
+    return top
+  }
+
+  /** Günde bir kez eski işlem kimliklerini siler. */
+  async alarm() {
+    const cutoff = Date.now() - OP_KEEP_MS
+    const ops = await this.state.storage.list<number>({ prefix: 'op:', limit: 5000 })
+    const old = [...ops].filter(([, at]) => at < cutoff).map(([key]) => key)
+    for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128))
+    await this.state.storage.setAlarm(Date.now() + 86_400_000)
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
-    if (url.pathname === '/api/leaderboard') {
-      const all = await this.state.storage.list<Profile>({ prefix: 'p:' })
-      return json([...all.values()].sort((a, b) => b.chips - a.chips).slice(0, 10).map((p) => ({ name: p.name, chips: p.chips })))
+    if (url.pathname === '/api/leaderboard') return json(publicTop(await this.top()))
+    if (url.pathname === '/internal/export') {
+      const [profiles, weeks] = await Promise.all([
+        this.state.storage.list<Profile>({ prefix: 'p:' }), this.state.storage.list({ prefix: 'w:' }),
+      ])
+      return json({ profiles: Object.fromEntries(profiles), weekly: Object.fromEntries(weeks) })
     }
     if (url.pathname === '/api/haftalik') {
       const week = weekOf(Date.now())
@@ -64,6 +93,9 @@ export class OkeyProfiles {
     let award = 0
     let prize: number | null = null
     let week = 0
+    // Masa nesnelerinden gelen çip işlemleri tekil kimlik taşır: aynı istek ikinci kez gelirse çip tekrar yazılmaz.
+    const op = url.pathname.startsWith('/internal/') && typeof body.op === 'string' && body.op.length <= 120 ? body.op : ''
+    const replay = op ? (await this.state.storage.get<number>(`op:${op}`)) !== undefined : false
 
     if (url.pathname === '/api/bonus' && profile.bonusDay !== today) {
       profile.streak = profile.bonusDay === yesterdayOf(today) ? (profile.streak ?? 0) + 1 : 1
@@ -82,7 +114,7 @@ export class OkeyProfiles {
       if (ny.giftOpen && !profile.gifts.includes(NEW_YEAR.id)) { profile.gifts.push(NEW_YEAR.id); profile.chips += NEW_YEAR.chips }
     }
     // Aşağıdaki yollar yalnızca masa nesnelerinden çağrılır; Worker dışarıdan yönlendirmez.
-    if (url.pathname === '/internal/charge') {
+    if (url.pathname === '/internal/charge' && !replay) {
       const stake = Number(body.stake)
       if (profile.chips < stake) return json({ error: 'Çipin yetmiyor. Günlük bonusunu al.' }, 402)
       profile.chips -= stake
@@ -97,11 +129,11 @@ export class OkeyProfiles {
       award = result.award
       profile.chips += award
     }
-    if (url.pathname === '/internal/pay') {
+    if (url.pathname === '/internal/pay' && !replay) {
       profile.chips += Number(body.amount)
       if (body.win) { profile.wins += 1; profile.daily.wins += 1; profile.xp += XP_WIN; week += 3 }
     }
-    if (url.pathname === '/internal/result') {
+    if (url.pathname === '/internal/result' && !replay) {
       // Tavla: el sonucu (çip bahsi yok).
       profile.played += 1
       profile.daily.hands += 1
@@ -112,8 +144,14 @@ export class OkeyProfiles {
     const playMin = profile.play?.day === today ? Math.floor(profile.play.ms / 60_000) : 0
     profile.chips += settleQuests(profile.daily, playMin)
     while (levelOf(profile.xp) > profile.level) { profile.level += 1; profile.chips += levelReward(profile.level) }
-    await this.state.storage.put(key, profile)
+    const writes: Record<string, unknown> = { [key]: profile }
+    if (op && !replay) writes[`op:${op}`] = now
+    await this.state.storage.put(writes)
     if (week) await this.addWeek(token, profile.name, week)
+    const top = await this.top()
+    const nextTop = updateTop(top, { token, name: profile.name, chips: profile.chips })
+    if (nextTop !== top) await this.state.storage.put('top', nextTop)
+    if ((await this.state.storage.getAlarm()) === null) await this.state.storage.setAlarm(now + 86_400_000)
 
     const ny = newYearState(now)
     const streakNext = profile.bonusDay === yesterdayOf(today) ? (profile.streak ?? 0) + 1 : 1
@@ -132,17 +170,25 @@ export class OkeyProfiles {
 }
 
 interface Seat { token: string; name: string; paid: boolean }
-interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules; totals?: Totals }
+interface Saved {
+  kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules; totals?: Totals
+  /** Kaçıncı el (işlem kimliği için). Eski kayıtlarda yok, 1 sayılır. */
+  hand?: number
+  /** Bu elin ödemesi yapılmış koltuklar; ödeme yarıda kalırsa kalanlar tekrar denenir. */
+  paidOut?: number[]
+  totalsDone?: boolean
+  /** Koltukların son hamle ve son sohbet zamanı; nesne uyuyup uyanınca sıfırlanmasın diye kayıtta. */
+  activeAt?: Record<number, number>
+  chatAt?: Record<number, number>
+}
 const BOT_NAMES = ['Arda (bot)', 'Deniz (bot)', 'Emre (bot)', 'Ece (bot)']
 const BOT_DELAY = 900
 const TURN_LIMIT = 60_000
 
 export class OkeyTable {
   private saved: Saved | null = null
-  private lastChat = new Map<number, number>()
   private lastReport = ''
-  // Oynama süresi ödülü: koltuğun son hamlesi ve profilden gelen süre durumu (yalnızca bellekte).
-  private lastActive = new Map<number, number>()
+  // Oynama süresi ödülünün ekranda gösterilen durumu (profilden her hamlede yeniden gelir).
   private plays = new Map<number, { ms: number; tier: number; chips: number; award: number; awardAt: number }>()
 
   constructor(private state: DurableObjectState, private env: Env) {
@@ -184,13 +230,13 @@ export class OkeyTable {
       // Elin ortasında bot koltuğunu devralan oyuncu bu el için ödeme yapmaz.
       let paid = false
       if (!this.saved) {
-        const charge = await this.profile('/internal/charge', { token, name, stake })
+        const charge = await this.profile('/internal/charge', { token, name, stake, op: opId(`${kind}:${code}`, 1, seat, 'charge') })
         if (!charge.ok) return refuse('Bu masa için çipin yetmiyor. Günlük bonusunu al.')
         paid = true
         const rules: TableRules = kind === '101'
           ? { folding: url.searchParams.get('kat') === '1', assisted: url.searchParams.get('yardim') !== '0', partners: url.searchParams.get('esli') === '1' }
           : {}
-        this.saved ??= { kind, stake, match: createMatch(kind, rules), seats: [null, null, null, null], chat: [], settled: false, deadline: 0, rules }
+        this.saved ??= { kind, stake, match: createMatch(kind, rules, secureRandom), seats: [null, null, null, null], chat: [], settled: false, deadline: 0, rules, hand: 1 }
       }
       this.saved.seats[seat] = { token, name, paid }
       this.saved.code ??= code
@@ -200,7 +246,7 @@ export class OkeyTable {
 
     for (const old of this.state.getWebSockets(String(seat))) old.close(1000, 'başka sekme')
     this.state.acceptWebSocket(pair[1], [String(seat)])
-    this.lastActive.set(seat, Date.now())
+    this.saved!.activeAt = { ...this.saved!.activeAt, [seat]: Date.now() }
     await this.creditPlay(seat, 0)
     await this.commit()
     return new Response(null, { status: 101, webSocket: pair[0] })
@@ -215,8 +261,8 @@ export class OkeyTable {
       if (message.t === 'chat') {
         const text = cleanChat(message.text)
         const now = Date.now()
-        if (!text || now - (this.lastChat.get(seat) ?? 0) < 1000) return
-        this.lastChat.set(seat, now)
+        if (!text || now - (saved.chatAt?.[seat] ?? 0) < 1000) return
+        saved.chatAt = { ...saved.chatAt, [seat]: now }
         saved.chat = [...saved.chat, { seat, name: saved.seats[seat]!.name, text, at: now }].slice(-40)
         await this.commit(false)
       } else if (message.t === 'action') {
@@ -236,11 +282,15 @@ export class OkeyTable {
 
   /** Oyuncunun kendi yaptığı hamle: son hamleden bu yana geçen süre (en fazla 2 dakika) ödül süresine eklenir. */
   private async activity(seat: number) {
+    const saved = this.saved
+    if (!saved) return
     const now = Date.now()
-    const gap = Math.min(now - (this.lastActive.get(seat) ?? now), MAX_GAP_MS)
-    this.lastActive.set(seat, now)
+    const gap = Math.min(now - (saved.activeAt?.[seat] ?? now), MAX_GAP_MS)
+    saved.activeAt = { ...saved.activeAt, [seat]: now }
     if (gap >= 1000) await this.creditPlay(seat, gap)
   }
+
+  private tableId() { return `${this.saved!.kind}:${this.saved!.code ?? 'masa'}` }
 
   private async creditPlay(seat: number, ms: number) {
     const player = this.saved?.seats[seat]
@@ -259,13 +309,17 @@ export class OkeyTable {
 
   private async newHand() {
     const saved = this.saved!
-    saved.match = createMatch(saved.kind, saved.rules)
+    saved.match = createMatch(saved.kind, saved.rules, secureRandom)
     saved.settled = false
+    saved.paidOut = []
+    saved.totalsDone = false
+    saved.hand = (saved.hand ?? 1) + 1
     for (let seat = 0; seat < 4; seat += 1) {
       const player = saved.seats[seat]
       if (!player) continue
       if (!this.connected(seat)) { saved.seats[seat] = null; continue }
-      player.paid = (await this.profile('/internal/charge', { token: player.token, stake: saved.stake })).ok
+      player.paid = await this.profile('/internal/charge', { token: player.token, stake: saved.stake, op: opId(this.tableId(), saved.hand, seat, 'charge') })
+        .then((r) => r.ok).catch(() => false)
     }
     await this.commit()
   }
@@ -276,19 +330,22 @@ export class OkeyTable {
   private async settle() {
     const saved = this.saved!
     if (saved.settled || !saved.match.game.finished) return
-    saved.settled = true
     const result = viewFor(saved.match, 0).result
     const winner = result?.winner ?? null
-    if (result) saved.totals = addTotals(saved.totals, result.scores)
-    // Eşli 101'de bitiren takımın iki oyuncusu potu paylaşır.
-    const partners = saved.rules?.partners === true
-    for (let seat = 0; seat < 4; seat += 1) {
-      const player = saved.seats[seat]
-      if (!player?.paid) continue
-      if (winner === null) await this.profile('/internal/pay', { token: player.token, amount: saved.stake })
-      else if (winner === seat) await this.profile('/internal/pay', { token: player.token, amount: partners ? saved.stake * 2 : saved.stake * 4, win: true })
-      else if (partners && (winner + 2) % 4 === seat) await this.profile('/internal/pay', { token: player.token, amount: saved.stake * 2, win: true })
+    if (result && !saved.totalsDone) { saved.totals = addTotals(saved.totals, result.scores); saved.totalsDone = true }
+    // Her ödeme tekil işlem kimliğiyle gider; yarıda kalan ödeme sonraki denemede tamamlanır, iki kez yazılmaz.
+    const list = payouts(winner, saved.seats.map((s) => Boolean(s?.paid)), saved.stake, saved.rules?.partners === true)
+    const done = new Set(saved.paidOut ?? [])
+    for (const p of list) {
+      const player = saved.seats[p.seat]
+      if (done.has(p.seat) || !player) continue
+      try {
+        const response = await this.profile('/internal/pay', { token: player.token, amount: p.amount, win: p.win, op: opId(this.tableId(), saved.hand ?? 1, p.seat, 'pay') })
+        if (response.ok) done.add(p.seat)
+      } catch (error) { console.error('ödeme', error) }
     }
+    saved.paidOut = [...done]
+    saved.settled = list.every((p) => done.has(p.seat))
   }
 
   private async commit(reschedule = true) {
@@ -298,7 +355,8 @@ export class OkeyTable {
     if (reschedule) {
       const turn = turnSeat(saved.match)
       const anyone = this.state.getWebSockets().some((s) => s.readyState === WebSocket.OPEN)
-      if (saved.match.game.finished || !anyone) { saved.deadline = 0; await this.state.storage.deleteAlarm() }
+      if (saved.match.game.finished && !saved.settled) { saved.deadline = 0; await this.state.storage.setAlarm(Date.now() + 5000) }
+      else if (saved.match.game.finished || !anyone) { saved.deadline = 0; await this.state.storage.deleteAlarm() }
       else {
         saved.deadline = Date.now() + (saved.seats[turn] && this.connected(turn) ? TURN_LIMIT : BOT_DELAY)
         await this.state.storage.setAlarm(saved.deadline)

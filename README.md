@@ -39,7 +39,17 @@ Henüz yok: e-posta/Google ile üyelik, arkadaş listesi, maç geçmişi, turnuv
     npm install
     npm run dev      # http://localhost:8787
     npm test
+    npm run lint
+    npm run check    # TypeScript + lint + testler
     npm run build
+
+## Güvenlik ve veri
+- **Çip defteri:** Masalardan gelen her ücret ve ödeme tekil işlem kimliği taşır (`masa:el:koltuk:tür`). Aynı istek tekrar gelirse çip ikinci kez yazılmaz; yarıda kalan el sonu ödemesi 5 saniye sonra tamamlanır. İşlem kimlikleri 7 gün tutulur.
+- **Sıralama:** Çip sıralaması her istekte bütün profilleri taramaz, en iyi 50 oyuncu ayrı tutulur.
+- **Rastgelelik:** Okey ve 101 taşları sunucuda `crypto.getRandomValues` ile karılır.
+- **Hız sınırı:** IP başına dakikada 600 API isteği ve 120 masa bağlantısı (`wrangler.jsonc` > `ratelimits`).
+- **Yedek:** `GET /api/admin/yedek` (Authorization: Bearer `ADMIN_KEY`) çip defterini, haftalık sıralamayı, tavla profillerini ve hesapları tek JSON dosyası olarak indirir.
+- **Oturumlar:** Süresi geçen giriş oturumları günde bir kez silinir.
 
 ## API
 

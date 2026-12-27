@@ -9,5 +9,9 @@ export default defineConfig({
       input: { main: 'index.html', okey: 'okey/index.html', tavla: 'tavla/index.html', yonetim: 'yonetim/index.html' },
     },
   },
-  test: { exclude: ['**/node_modules/**', '**/dist/**'] },
+  test: {
+    exclude: ['**/node_modules/**', '**/dist/**'],
+    // Sunucu sınıflarını Node'da test etmek için Cloudflare modülü yerine küçük bir taklit.
+    alias: { 'cloudflare:workers': new URL('./test/cloudflare-workers-stub.ts', import.meta.url).pathname },
+  },
 })
