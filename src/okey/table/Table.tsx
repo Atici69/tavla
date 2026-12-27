@@ -233,6 +233,9 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
         <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small> · Masa {online.code}</small>}</strong>
         {online && <PlayTimer play={play} />}
         {is101 && <span className="kural">{r?.folding ? 'Katlamalı' : 'Katlamasız'} · {assisted ? 'Yardımlı' : 'Yardımsız'}</span>}
+        {is101 && assisted && !amOpen && <div className="sayac" aria-live="polite" title={`Açmak için ${needPoints} puan veya ${needPairs} çift`}>
+          <small>ISTAKA</small><b className={points >= needPoints ? 'yeter' : ''}>{points}</b><small>/ {needPoints}</small>
+        </div>}
         {online ? <>
           <button onClick={() => {
             const link = `${location.origin}/okey/?oyun=${kind}&masa=${online.code}`
@@ -244,11 +247,6 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
       </header>
 
       <main>
-        {is101 && assisted && !amOpen && <div className="sayac" aria-live="polite">
-          <small>ISTAKA</small><b className={points >= needPoints ? 'yeter' : ''}>{points}</b>
-          <small>Açmak için {needPoints}{r?.bestSeat != null ? ` · son açan ${names[r.bestSeat]} (${r.best})` : ''}</small>
-          <small>Çift {pairs.length}/{needPairs}</small>
-        </div>}
         {rakip(rel(2), "ust")}
         {rakip(rel(3), "sol")}
         {rakip(rel(1), "sag")}
@@ -258,7 +256,8 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
         {atik(view.seat, "k-alt-sag")}
         <div className="orta">
           {is101 && <div className="perler">
-            {view.melds.length + view.pairs.length === 0 && <p>Açılan perler burada görünür. Açmak için {needPoints} puan veya {needPairs} çift gerekir.</p>}
+            {view.melds.length + view.pairs.length === 0 && <p>{r?.folding ? 'Katlamalı' : 'Katlamasız'} · {assisted ? 'Yardımlı' : 'Yardımsız'} masa. Açmak için {needPoints} puan veya {needPairs} çift gerekir.</p>}
+            {view.melds.length + view.pairs.length > 0 && r?.folding && <p className="baraj">Açmak için {needPoints} puan{r.bestSeat != null ? ` · son açan ${names[r.bestSeat]} (${r.best})` : ''} veya {needPairs} çift</p>}
             {view.melds.map((m) => (
               <div className="per" key={`${m.seat}-${m.index}`} data-drop={`meld:${m.seat}:${m.index}`}
                 onClick={() => { if (selected && myTurn) send({ type: 'lay', tileId: selected, target: m.seat, meld: m.index }) }}>

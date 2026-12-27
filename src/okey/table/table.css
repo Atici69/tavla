@@ -107,12 +107,12 @@ html:has(.masa),body:has(.masa){overscroll-behavior:none}
 .hayalet .kapali{display:block;width:44px;height:60px;border-radius:7px;background:linear-gradient(160deg,#d9c79a,#a8925d);box-shadow:0 6px 18px #0007}
 /* 101: kurallar, ıstaka sayacı, per puanları, işlenebilir taşlar */
 .kural{font-size:11px;font-weight:800;color:#c9e7d3;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;padding:3px 8px;white-space:nowrap}
-.masa main{position:relative}
-.sayac{position:absolute;top:6px;right:8px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:1px;background:#0b1a13e6;border:1px solid #f0d18366;border-radius:12px;padding:6px 10px;color:#f4e7c2;text-align:right;pointer-events:none;max-width:46%}
-.sayac b{font-size:30px;line-height:1;color:#ff8a7a}.sayac b.yeter{color:#7dffb0}
-.sayac small{font-size:10px;font-weight:700;opacity:.9}
+.sayac{margin-left:auto;display:flex;align-items:baseline;gap:4px;background:#0b1a13;border:1px solid #f0d18388;border-radius:12px;padding:3px 10px;color:#f4e7c2;white-space:nowrap}
+.sayac b{font-size:24px;line-height:1;color:#ff8a7a}.sayac b.yeter{color:#7dffb0}
+.sayac small{font-size:10px;font-weight:800;opacity:.9}
+.perler .baraj{font-size:12px;color:#ffe7a8;font-weight:700;margin:0 0 4px}
 .tut[data-puan]::before{content:attr(data-puan);position:absolute;z-index:3;top:-9px;left:-4px;background:#ffd45c;color:#3b2a0c;font-size:10px;font-weight:900;border-radius:7px;padding:0 4px;box-shadow:0 1px 4px #0006}
 .tut.islenir .tas{box-shadow:0 0 0 3px #5ac8ff,0 0 14px #5ac8ffaa}
 .araclar .ana.yesil{background:#2fae62;color:#fff;border-color:#2fae62}
 .araclar .ana.kirmizi{background:#b8433a;color:#fff;border-color:#b8433a}
-@media(max-width:560px){.sayac{top:auto;bottom:6px;right:50%;transform:translateX(50%);max-width:70%;align-items:center;text-align:center}.sayac b{font-size:24px}.kural{display:none}}
+@media(max-width:560px){.kural{display:none}.sayac b{font-size:20px}.masa header strong{font-size:13px}}
