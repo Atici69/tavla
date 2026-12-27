@@ -27,6 +27,12 @@ export class SalonDirectory extends DurableObject<SalonEnv> {
     }
   }
 
+  /** Bütün oyunların şu an dolu görünen masaları (yönetim paneli için). */
+  async all(): Promise<TableInfo[]> {
+    const now = Date.now()
+    return [...(await this.ctx.storage.list<TableInfo>({ prefix: 't:' })).values()].filter((t) => now - t.at < STALE_MS)
+  }
+
   async list(game: SalonGame) {
     const now = Date.now()
     const rows = [...(await this.ctx.storage.list<TableInfo>({ prefix: `t:${game}:` })).values()].filter((t) => now - t.at < STALE_MS)
@@ -51,4 +57,9 @@ export async function salonFetch(request: Request, env: SalonEnv): Promise<Respo
   const match = url.pathname.match(/^\/api\/salonlar\/(okey|101|tavla)$/)
   if (!match) return null
   return Response.json(await directory(env).list(match[1] as SalonGame), { headers: { 'Cache-Control': 'no-store' } })
+}
+
+/** Yönetim paneli için tüm salon masaları; okunamazsa boş liste. */
+export async function allSalonTables(env: SalonEnv): Promise<TableInfo[]> {
+  try { return await directory(env).all() } catch { return [] }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { DEFAULT_CONTENT, type Banner, type Shot, type SiteContent, type Video } from '../site/content'
+import Monitor from './Monitor'
 
 interface Media { id: string; type: string; size: number; name: string; url?: string }
 
@@ -115,6 +116,7 @@ export default function Admin() {
   const [media, setMedia] = useState<Media[]>([])
   const [message, setMessage] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [tab, setTab] = useState<'canli' | 'icerik'>('canli')
 
   const edit = (next: SiteContent) => { setContent(next); setDirty(true) }
   const refreshMedia = (k = key) => call<Media[]>(k, 'media').then(setMedia).catch(() => { /* liste boş kalır */ })
@@ -185,6 +187,17 @@ export default function Admin() {
         </nav>
       </header>
 
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'canli'} className={tab === 'canli' ? 'on' : ''} onClick={() => setTab('canli')}>Canlı izleme</button>
+        <button role="tab" aria-selected={tab === 'icerik'} className={tab === 'icerik' ? 'on' : ''} onClick={() => setTab('icerik')}>Site içeriği{dirty ? ' •' : ''}</button>
+      </div>
+
+      {tab === 'canli' ? (
+        <>
+          <Monitor adminKey={key} />
+          <Complaints adminKey={key} />
+        </>
+      ) : (<>
       <div className="savebar">
         <button className="primary" onClick={save} disabled={!dirty}>{dirty ? 'Değişiklikleri kaydet' : 'Kaydedildi'}</button>
         <button onClick={reset}>İlk hâline döndür</button>
@@ -239,8 +252,6 @@ export default function Admin() {
         <button className="add" onClick={() => edit({ ...content, videos: [...content.videos, { title: 'Yeni video', url: '', poster: '' }] })}>+ Video ekle</button>
       </section>
 
-      <Complaints adminKey={key} />
-
       <section>
         <h2>Yüklenen dosyalar</h2>
         {media.length === 0 ? <p className="hint">Henüz dosya yüklenmedi.</p> : (
@@ -257,6 +268,7 @@ export default function Admin() {
         )}
       </section>
       <p className="hint">Varsayılan içerik: {DEFAULT_CONTENT.banners.length} banner, {DEFAULT_CONTENT.shots.length} görüntü, {DEFAULT_CONTENT.videos.length} video (videolar panelden eklenir).</p>
+      </>)}
     </div>
   )
 }

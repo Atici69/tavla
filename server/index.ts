@@ -6,7 +6,7 @@ import {
 import type { BackgammonPlayer } from '../src/shared/engine'
 import { okeyFetch, type OkeyEnv } from './okey'
 import { accountFetch, type AccountEnv } from './accounts'
-import { liveTables, reportTable, salonFetch } from './salons'
+import { allSalonTables, liveTables, reportTable, salonFetch } from './salons'
 import { salonOfTable } from '../src/site/salons'
 import { siteFetch, type SiteEnv } from './site'
 import { platformFetch, type PlatformEnv } from './platform/routes'
@@ -16,6 +16,9 @@ import { platformBackup } from './platform/players'
 import { closeReport, reportsFor } from './platform/social'
 import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
 import { tavlaMatch } from './platform/tavla'
+import { countPresence } from './platform/presence'
+import { GAMES } from '../src/games/registry'
+import { logError, monitorPublicFetch, monitorSnapshot, tableRows } from './monitor'
 import type { PlayInfo } from '../src/okey/shared/protocol'
 import {
   applyGame, blankProfile, isPublicId, leaderboardRows, mergeLeaderboard, publicIdOf, publicProfile,
@@ -471,6 +474,7 @@ export class Room extends DurableObject<Env> {
         next = timeoutAct(room, secureRandom)
       } catch (error) {
         console.error('timeout', error)
+        await logError(this.env, 'tavla süre aşımı', error)
         next = { ...room, deadline: null }
       }
       await this.ctx.storage.put('room', next)
@@ -517,6 +521,28 @@ async function complaints(request: Request, url: URL, env: Env): Promise<Respons
   return Response.json({ error: 'Bilinmeyen istek' }, { status: 404 })
 }
 
+/** Yönetim panelinin canlı izleme ekranı: çevrimiçi, masalar, hatalar, şikâyetler, trafik kaynakları. */
+async function monitor(request: Request, env: Env): Promise<Response> {
+  const denied = await adminOk(request, env)
+  if (denied) return denied
+  const data = await monitorSnapshot({
+    online: () => countPresence(env),
+    tables: async () => {
+      const [salon, games] = await Promise.all([
+        allSalonTables(env),
+        env.GAME_DIRECTORY.get(env.GAME_DIRECTORY.idFromName('masalar')).all().catch(() => []),
+      ])
+      return tableRows(salon, games, {
+        salonOf: (game, code) => (game === 'okey' || game === '101' || game === 'tavla' ? salonOfTable(game, code)?.name ?? null : null),
+        gameName: (game) => GAMES[game]?.info.name ?? game,
+      })
+    },
+    waiting: () => env.LOBBY.get(env.LOBBY.idFromName('lobi')).waitingCount(),
+    db: env.DB,
+  })
+  return Response.json(data, { headers: { 'Cache-Control': 'no-store' } })
+}
+
 /** Yönetici yedeği: çip defteri, haftalık sıralama, tavla profilleri ve hesaplar tek JSON dosyası olarak iner. */
 async function backup(request: Request, env: Env): Promise<Response> {
   if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
@@ -538,56 +564,73 @@ async function backup(request: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url)
-    // Eski alt alan adından gelenler tek siteye yönlendirilir.
-    if (url.hostname === 'okey.ultraentegre.site') return Response.redirect(`https://ultraentegre.site/okey/${url.search}`, 301)
-    // Giriş çerezleri ve Google/Facebook dönüş adresi tek alan adında olsun.
-    if (url.hostname === 'www.ultraentegre.site') return Response.redirect(`https://ultraentegre.site${url.pathname}${url.search}`, 301)
-    const limited = await rateLimited(request, url, env)
-    if (limited) return limited
-    if (url.pathname === '/api/admin/yedek' && request.method === 'GET') return backup(request, env)
-    if (url.pathname.startsWith('/api/admin/sikayetler')) return complaints(request, url, env)
-    const own = (await platformFetch(request, env)) ?? (await gamesFetch(request, env)) ?? (await puzzlesFetch(request, env)) ?? (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
-    if (own) return own
-    if (url.pathname === '/api/stats') {
-      if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
-      const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-      if (!(await sameSecret(given, env.ADMIN_KEY))) return new Response('Yetkisiz', { status: 401 })
-      return Response.json(await statsOf(env).recent(), { headers: { 'Cache-Control': 'no-store' } })
+    try {
+      return await handle(request, env)
+    } catch (error) {
+      // Beklenmeyen sunucu hatası yönetim panelindeki hata listesine yazılır; yanıt eskisi gibi 500 olur.
+      console.error('istek', error)
+      await logError(env, `sunucu ${pathGroup(new URL(request.url).pathname)}`, error)
+      return new Response('Sunucu hatası', { status: 500 })
     }
-    if (url.pathname === '/api/leaderboard') {
-      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
-      const rows = await profilesOf(env).top()
-      return Response.json(
-        rows.map((row) => publicProfile(row)),
-        { headers: { 'Cache-Control': 'no-store' } },
-      )
-    }
-    if (url.pathname === '/api/profile') {
-      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
-      const profile = await profilesOf(env).getProfile(url.searchParams.get('token') ?? '')
-      if (!profile) return Response.json(null, { headers: { 'Cache-Control': 'no-store' } })
-      const { token: _token, ...safe } = profile
-      return Response.json(safe, { headers: { 'Cache-Control': 'no-store' } })
-    }
-    if (url.pathname === '/api/tavla/oyuncu') {
-      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
-      const found = await profilesOf(env).byPublicId(url.searchParams.get('id') ?? '')
-      return Response.json(found, { headers: { 'Cache-Control': 'no-store' } })
-    }
-    if (url.pathname === '/api/tavla/canli') {
-      if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
-      const [tables, waiting] = await Promise.all([
-        liveTables(env, 'tavla'),
-        env.LOBBY.get(env.LOBBY.idFromName('lobi')).waitingCount().catch(() => 0),
-      ])
-      return Response.json({ ...tables, waiting }, { headers: { 'Cache-Control': 'no-store' } })
-    }
-    if (url.pathname === '/ws/quick') {
-      return env.LOBBY.get(env.LOBBY.idFromName('lobi')).fetch(request)
-    }
-    const match = url.pathname.match(/^\/ws\/([A-Z2-9]{6})$/)
-    if (match) return env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request)
-    return env.ASSETS.fetch(request)
   },
+}
+
+/** Hata kaydında yolun yalnızca ilk iki parçası tutulur (masa kodu, oyuncu kimliği gibi ayrıntılar düşer). */
+export function pathGroup(pathname: string): string {
+  return '/' + pathname.split('/').filter(Boolean).slice(0, 2).map((part) => (/[0-9]/.test(part) && part.length > 4 ? '…' : part)).join('/')
+}
+
+async function handle(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url)
+  // Eski alt alan adından gelenler tek siteye yönlendirilir.
+  if (url.hostname === 'okey.ultraentegre.site') return Response.redirect(`https://ultraentegre.site/okey/${url.search}`, 301)
+  // Giriş çerezleri ve Google/Facebook dönüş adresi tek alan adında olsun.
+  if (url.hostname === 'www.ultraentegre.site') return Response.redirect(`https://ultraentegre.site${url.pathname}${url.search}`, 301)
+  const limited = await rateLimited(request, url, env)
+  if (limited) return limited
+  if (url.pathname === '/api/admin/yedek' && request.method === 'GET') return backup(request, env)
+  if (url.pathname.startsWith('/api/admin/sikayetler')) return complaints(request, url, env)
+  if (url.pathname === '/api/admin/canli' && request.method === 'GET') return monitor(request, env)
+  const own = (await monitorPublicFetch(request, env)) ?? (await platformFetch(request, env)) ?? (await gamesFetch(request, env)) ?? (await puzzlesFetch(request, env)) ?? (await okeyFetch(request, env)) ?? (await siteFetch(request, env)) ?? (await accountFetch(request, env)) ?? (await salonFetch(request, env))
+  if (own) return own
+  if (url.pathname === '/api/stats') {
+    if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
+    const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+    if (!(await sameSecret(given, env.ADMIN_KEY))) return new Response('Yetkisiz', { status: 401 })
+    return Response.json(await statsOf(env).recent(), { headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (url.pathname === '/api/leaderboard') {
+    if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+    const rows = await profilesOf(env).top()
+    return Response.json(
+      rows.map((row) => publicProfile(row)),
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+  if (url.pathname === '/api/profile') {
+    if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+    const profile = await profilesOf(env).getProfile(url.searchParams.get('token') ?? '')
+    if (!profile) return Response.json(null, { headers: { 'Cache-Control': 'no-store' } })
+    const { token: _token, ...safe } = profile
+    return Response.json(safe, { headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (url.pathname === '/api/tavla/oyuncu') {
+    if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+    const found = await profilesOf(env).byPublicId(url.searchParams.get('id') ?? '')
+    return Response.json(found, { headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (url.pathname === '/api/tavla/canli') {
+    if (request.method !== 'GET') return new Response('Yöntem yok', { status: 405 })
+    const [tables, waiting] = await Promise.all([
+      liveTables(env, 'tavla'),
+      env.LOBBY.get(env.LOBBY.idFromName('lobi')).waitingCount().catch(() => 0),
+    ])
+    return Response.json({ ...tables, waiting }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (url.pathname === '/ws/quick') {
+    return env.LOBBY.get(env.LOBBY.idFromName('lobi')).fetch(request)
+  }
+  const match = url.pathname.match(/^\/ws\/([A-Z2-9]{6})$/)
+  if (match) return env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(request)
+  return env.ASSETS.fetch(request)
 }
