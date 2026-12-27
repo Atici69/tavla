@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CHAT_MAX_LENGTH, QUICK_CHAT, type ChatMessage } from '../shared/room'
+import { QUICK_EMOJI } from '../site/chat'
 import type { BackgammonPlayer } from '../shared/engine'
 
 interface Props {
@@ -38,6 +39,9 @@ export default function Chat({ messages, you, rival, connected, onSay }: Props) 
           </div>
           <div className="quick">
             {QUICK_CHAT.map((q) => <button key={q} className="ghost chip" disabled={!connected} onClick={() => onSay(q)}>{q}</button>)}
+          </div>
+          <div className="quick emoji">
+            {QUICK_EMOJI.map((q) => <button key={q} className="ghost chip" disabled={!connected} onClick={() => onSay(q)} aria-label={`${q} gönder`}>{q}</button>)}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); if (text.trim() && connected) { onSay(text); setText('') } }}>
             <input value={text} maxLength={CHAT_MAX_LENGTH} onChange={(e) => setText(e.target.value)} placeholder="Mesaj yaz…" />

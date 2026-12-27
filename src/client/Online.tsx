@@ -3,6 +3,7 @@ import { opponentOf, type ClientMessage, type RoomView, type ServerMessage } fro
 import AdSlot from './AdSlot'
 import Board from './Board'
 import Chat from './Chat'
+import { BUBBLE_MS, recentBySeat } from '../site/chat'
 import Result from './Result'
 import { playerToken, save, socketUrl } from './storage'
 
@@ -92,6 +93,17 @@ export default function Online({ code, name, create, onExit }: { code: string; n
     if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(message))
   }, [])
 
+  // Sohbet balonları birkaç saniye görünür; saat yalnızca yeni mesaj varken işler.
+  const lastChat = room?.messages[room.messages.length - 1]?.at ?? 0
+  const [chatClock, setChatClock] = useState(() => Date.now())
+  useEffect(() => {
+    setChatClock(Date.now())
+    if (!lastChat || Date.now() - lastChat > BUBBLE_MS) return
+    const timer = setInterval(() => setChatClock(Date.now()), 1000)
+    const stop = setTimeout(() => { clearInterval(timer); setChatClock(Date.now()) }, BUBBLE_MS + 200)
+    return () => { clearInterval(timer); clearTimeout(stop) }
+  }, [lastChat])
+
   if (fatal) return <main className="panel center"><h2>{fatal}</h2><button className="gold" onClick={onExit}>Ana sayfaya dön</button></main>
   if (!room) return <main className="panel center"><p>Masaya bağlanılıyor…</p><button className="ghost" onClick={onExit}>Vazgeç</button></main>
 
@@ -116,6 +128,7 @@ export default function Online({ code, name, create, onExit }: { code: string; n
 
   const you = room.you
   const rival = opponentOf(you)
+  const bubbles = recentBySeat(room.messages, Math.max(clock, chatClock))
   const current = room.game
   const seconds = room.deadline ? Math.max(0, Math.ceil((room.deadline - (clock + offset.current)) / 1000)) : null
   const myMove = connected && current.currentPlayer === you && !current.winner
@@ -133,8 +146,8 @@ export default function Online({ code, name, create, onExit }: { code: string; n
   return (
     <main className="stack-page play">
       <header className="scorebar">
-        <div className={current.currentPlayer === you ? 'active' : ''}><i className={`checker ${you}`} /><b>{room.names[you]}</b><strong>{room.score[you]}</strong></div>
-        <div className={current.currentPlayer === rival ? 'active' : ''}><strong>{room.score[rival]}</strong><b>{room.names[rival]}</b><i className={`checker ${rival}`} /></div>
+        <div className={current.currentPlayer === you ? 'active' : ''}><i className={`checker ${you}`} /><b>{room.names[you]}</b><strong>{room.score[you]}</strong>{bubbles.get(you) && <span className="balon">{bubbles.get(you)}</span>}</div>
+        <div className={current.currentPlayer === rival ? 'active' : ''}><strong>{room.score[rival]}</strong><b>{room.names[rival]}</b><i className={`checker ${rival}`} />{bubbles.get(rival) && <span className="balon">{bubbles.get(rival)}</span>}</div>
       </header>
       <p className="infobar"><span>🎲 Küp ×{room.cube.value} · {cubeOwner}</span></p>
       <p className="status" role="status">

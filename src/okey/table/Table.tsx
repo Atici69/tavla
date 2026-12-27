@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/chat'
 import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, validMelds, type Slots } from '../shared/arrange'
 import { evaluateMeld101, isPair101 } from '../games/101/engine'
 import type { Tile } from '../games/okey/types'
@@ -6,7 +7,6 @@ import type { Kind } from '../shared/match'
 import { useTable, type Online } from './useTable'
 import './table.css'
 
-const QUICK = ['Selam 👋', 'Bol şans 🍀', 'Güzel el 👏', 'Hadi oyna ⏳', 'Helal olsun 😄']
 
 function Face({ tile, okey, small }: { tile: Tile; okey: Tile; small?: boolean }) {
   const real = !tile.isFakeJoker && tile.color === okey.color && tile.number === okey.number
@@ -44,6 +44,15 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
 
   const lastChat = chat[chat.length - 1]?.at ?? 0
   useEffect(() => { if (chatOpen) setSeen(lastChat) }, [chatOpen, lastChat])
+  // Sohbet balonları birkaç saniye görünür; saat yalnızca yeni mesaj varken işler.
+  const [clock, setClock] = useState(() => Date.now())
+  useEffect(() => {
+    setClock(Date.now())
+    if (!lastChat || Date.now() - lastChat > BUBBLE_MS) return
+    const timer = setInterval(() => setClock(Date.now()), 1000)
+    const stop = setTimeout(() => { clearInterval(timer); setClock(Date.now()) }, BUBBLE_MS + 200)
+    return () => { clearInterval(timer); clearTimeout(stop) }
+  }, [lastChat])
 
   const myTurn = !!view && !view.finished && view.turn === view.seat
   const is101 = view?.kind === '101'
@@ -132,7 +141,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
 
   const Rakip = ({ seat, place }: { seat: number; place: string }) => (
     <div className={`rakip ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
-      <div className="etiket"><b>{names[seat]}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small></div>
+      <div className="etiket"><b>{names[seat]}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>{bubbles.get(seat) && <span className="balon">{bubbles.get(seat)}</span>}</div>
       <div className="arka-istaka">{Array.from({ length: Math.min(view.counts[seat], 15) }, (_, i) => <i key={i} />)}</div>
     </div>
   )
@@ -155,6 +164,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   }
 
   const unread = chat.filter((line) => line.at > seen && line.seat !== view.seat).length
+  const bubbles = recentBySeat(chat.filter((line) => !muted.includes(line.seat)), clock)
 
   return (
     <div className="masa">
@@ -203,7 +213,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
         </div>}
       </main>
 
-      <p className={`ipucu${error || status ? ' hata' : ''}`} role="status">{status || error || hint}</p>
+      <p className={`ipucu${error || status ? ' hata' : ''}`} role="status">{bubbles.get(view.seat) && <span className="balon benim">{bubbles.get(view.seat)}</span>}{status || error || hint}</p>
 
       <div className="araclar">
         <button onClick={() => arrange(false)}>Seri diz</button>
@@ -245,7 +255,8 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
             </li>
           ))}
         </ul>
-        <div className="hazir">{QUICK.map((q) => <button key={q} onClick={() => say(q)}>{q}</button>)}</div>
+        <div className="hazir">{QUICK_LINES.map((q) => <button key={q} onClick={() => say(q)}>{q}</button>)}</div>
+        <div className="hazir emoji">{QUICK_EMOJI.map((q) => <button key={q} onClick={() => say(q)} aria-label={`${q} gönder`}>{q}</button>)}</div>
         <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) say(text); setText('') }}>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Mesaj yaz…" />
           <button>Gönder</button>

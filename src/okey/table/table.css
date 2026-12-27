@@ -73,3 +73,19 @@
 .sohbet form{display:flex;gap:6px}
 .sohbet input{flex:1;min-width:0;border-radius:10px;border:1px solid #47604f;background:#0b1812;color:#fff;padding:8px 10px;font-size:16px}
 @media(max-height:520px){.arka-istaka i{width:7px;height:11px}.atik .tas,.atik .yuva{width:28px;height:39px;font-size:16px}.rakip.sol .arka-istaka,.rakip.sag .arka-istaka{display:none}.masa header{padding:2px 8px}.ipucu{min-height:0;padding:2px}.araclar{padding-bottom:3px}.araclar button{padding:4px 10px}.istaka{--w:min(100vw - 12px,1000px,130dvh);row-gap:2px;margin-bottom:2px}.yigin .tas,.yigin .kapali,.yigin .yuva{width:32px;height:44px;font-size:19px}}
+/* Sohbet balonları */
+.etiket{position:relative}
+.balon{position:absolute;z-index:30;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#fffdf5;color:#1d2a20;font-size:13px;font-weight:600;line-height:1.25;padding:6px 10px;border-radius:12px;box-shadow:0 4px 14px #0006;white-space:nowrap;max-width:min(240px,60vw);overflow:hidden;text-overflow:ellipsis;animation:balon-gel .25s ease-out}
+.balon::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#fffdf5}
+.rakip.ust .balon{bottom:auto;top:calc(100% + 8px)}
+.rakip.ust .balon::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#fffdf5}
+.rakip.sol .balon{left:calc(100% + 8px);bottom:auto;top:50%;transform:translateY(-50%)}
+.rakip.sol .balon::after{left:auto;right:100%;top:50%;transform:translateY(-50%);border-top-color:transparent;border-right-color:#fffdf5}
+.rakip.sag .balon{left:auto;right:calc(100% + 8px);bottom:auto;top:50%;transform:translateY(-50%)}
+.rakip.sag .balon::after{left:100%;top:50%;transform:translateY(-50%);border-top-color:transparent;border-left-color:#fffdf5}
+.ipucu{position:relative}
+.balon.benim{bottom:calc(100% + 4px);background:#f0d183}
+.balon.benim::after{border-top-color:#f0d183}
+@keyframes balon-gel{from{opacity:0;transform:translateX(-50%) translateY(4px)}}
+.rakip.sol .balon,.rakip.sag .balon{animation:none}
+.hazir.emoji button{font-size:18px;padding:4px 8px}

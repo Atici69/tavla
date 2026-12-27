@@ -100,3 +100,10 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
   .arrow{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Üst şerit: soluk krem zemin yerine renkli bant, beyaz yazı */
+.bar{max-width:none;margin:0;padding:12px max(16px,calc((100% - 1148px)/2));background:linear-gradient(100deg,#5b1fd1 0%,#a126d8 45%,#ff2d95 100%);color:#fff;box-shadow:0 6px 22px #7b2cff40}
+.bar .brand{color:#fff;text-shadow:0 1px 8px #0003}
+.bar .mark{background:#fff;color:#ff2d95;box-shadow:0 4px 14px #0003}
+.bar nav a{color:#fff}.bar nav a:hover{background:#ffffff26}
+.bar .hesap-dugme{background:#fff;color:#a126d8;box-shadow:0 4px 14px #0003}
+.bar .hesap-dugme img,.bar .hesap-dugme .harf{background:#f3e6ff}

@@ -1,3 +1,4 @@
+import { cleanChat, QUICK_LINES } from '../site/chat'
 import {
   applyBackgammonMove, createBackgammonState, finishBackgammonTurn, getBackgammonResult, getLegalNextMoves,
   rollBackgammonDice, type BackgammonMove, type BackgammonPlayer, type BackgammonState,
@@ -11,7 +12,7 @@ export const CUBE_MAX = 64
 export const CHAT_LIMIT = 40
 export const CHAT_MAX_LENGTH = 200
 /** Ready-made messages shown next to the free text box. */
-export const QUICK_CHAT = ['🎲', '😄', '😱', '👏', '🔥', 'İyi oyun!', 'Merhaba! 👋', 'Hadi!'] as const
+export const QUICK_CHAT = QUICK_LINES
 
 export interface Seat { token: string; name: string }
 export interface ChatMessage { id: number; seat: BackgammonPlayer; text: string; at?: number }
@@ -182,7 +183,7 @@ export function act(
   if (!game) throw new Error('Rakip henüz katılmadı.')
 
   if (message.type === 'say') {
-    const text = String(message.text).replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_LENGTH)
+    const text = cleanChat(message.text, CHAT_MAX_LENGTH)
     if (!text) throw new Error('Boş mesaj.')
     const last = [...room.messages].reverse().find((m) => m.seat === seat)
     if (last?.at !== undefined && now - last.at < 1000) throw new Error('Biraz yavaş yaz.')

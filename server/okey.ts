@@ -2,6 +2,7 @@ import { apply, botTurn, createMatch, turnSeat, viewFor, type Action, type Kind,
 import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
+import { cleanChat } from '../src/site/chat'
 
 export interface OkeyEnv extends SalonEnv { OKEY_TABLES: DurableObjectNamespace; OKEY_PROFILES: DurableObjectNamespace }
 type Env = OkeyEnv
@@ -134,7 +135,7 @@ export class OkeyTable {
     try {
       const message = JSON.parse(raw) as ClientMessage
       if (message.t === 'chat') {
-        const text = String(message.text).trim().slice(0, 200)
+        const text = cleanChat(message.text)
         const now = Date.now()
         if (!text || now - (this.lastChat.get(seat) ?? 0) < 1000) return
         this.lastChat.set(seat, now)

@@ -105,3 +105,7 @@ input{width:min(100%,280px);text-align:center}
 .topnav .back:hover{background:rgba(0,0,0,.06)}
 .ad-satiri{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .center-text{text-align:center}
+.scorebar div{position:relative}
+.scorebar .balon{position:absolute;z-index:30;left:50%;top:calc(100% + 8px);transform:translateX(-50%);background:#2c1d10;color:#fff7e6;font-size:13px;font-weight:600;padding:6px 10px;border-radius:12px;box-shadow:0 4px 14px #0005;white-space:nowrap;max-width:min(220px,45vw);overflow:hidden;text-overflow:ellipsis}
+.scorebar .balon::after{content:'';position:absolute;left:50%;bottom:100%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:#2c1d10}
+.quick.emoji button{font-size:18px}
