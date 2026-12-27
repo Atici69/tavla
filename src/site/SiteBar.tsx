@@ -1,7 +1,7 @@
 import AccountButton from './AccountButton'
 import './sitebar.css'
 
-type Page = 'home' | 'okey' | '101' | 'tavla'
+type Page = 'home' | 'okey' | '101' | 'tavla' | 'oyunlar'
 
 /** Üç oyunda ve ana sayfada aynı üst şerit. */
 export default function SiteBar({ page, chips }: { page: Page; chips?: number | null }) {
@@ -13,6 +13,7 @@ export default function SiteBar({ page, chips }: { page: Page; chips?: number | 
         {link('okey', '/okey/?oyun=okey', 'Okey')}
         {link('101', '/okey/?oyun=101', '101')}
         {link('tavla', '/tavla/', 'Tavla')}
+        {link('oyunlar', '/oyunlar/', 'Diğer oyunlar')}
       </nav>
       <div className="site-sag">
         {typeof chips === 'number' && <span className="site-cip" title="Çip bakiyen">🪙 {chips.toLocaleString('tr-TR')}</span>}

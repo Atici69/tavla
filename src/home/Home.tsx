@@ -83,6 +83,7 @@ function Games() {
           </a>
         ))}
       </div>
+      <a className="more-games" href="/oyunlar/">🎲 Domino, Kızma Birader, Emlak Ustası ve diğer oyunlar ›</a>
     </section>
   )
 }

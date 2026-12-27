@@ -4,7 +4,8 @@ import type { MessageKey } from '../i18n/tr'
 import { AVATARS, joinPlatform, updateProfile, type PlatformProfile } from './platform'
 
 const GAME_KEYS = ['okey', '101', 'tavla'] as const
-const gameName = (game: string) => (GAME_KEYS as readonly string[]).includes(game) ? t(`oyun.${game}` as MessageKey) : game
+const ALL_GAMES = ['okey', '101', 'tavla', 'domino', 'kizma', 'emlak', 'satranc', 'dama', 'dorttas', 'reversi', 'sudoku', 'kelime']
+const gameName = (game: string) => ALL_GAMES.includes(game) ? t(`oyun.${game}` as MessageKey) : game
 
 /** Rozet kodu "okey-ilk-galibiyet" → "Klasik Okey · İlk galibiyet". */
 function badgeName(badge: string) {
@@ -37,7 +38,8 @@ export default function PlayerCard() {
     setProfile(result.profile!)
     setEditing(false)
   }
-  const stats = GAME_KEYS.map((game) => profile.games.find((g) => g.game === game) ?? { game, played: 0, wins: 0 })
+  // Üç klasik oyun her zaman görünür; diğer oyunlar oynandıkça eklenir.
+  const stats = [...GAME_KEYS.map((game) => profile.games.find((g) => g.game === game) ?? { game, played: 0, wins: 0 }), ...profile.games.filter((g) => !(GAME_KEYS as readonly string[]).includes(g.game))]
   const outcome = { win: t('profil.kazandi'), loss: t('profil.kaybetti'), draw: t('profil.berabere') }
 
   return (

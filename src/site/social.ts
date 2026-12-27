@@ -27,9 +27,9 @@ export const blockPlayer = (id: string) => call<{ ok: true }>('engelle', { id })
 export const unblockPlayer = (id: string) => call<{ ok: true }>('engel-kaldir', { id })
 export const reportPlayer = (target: string, reason: string, context: string, text: string) => call<{ ok: true }>('sikayet', { target, reason, context, text })
 /** Çevrimiçi durum sinyali: sayfa açıkken dakikada bir gönderilir. */
-export const ping = (place: 'merkez' | 'okey' | '101' | 'tavla') => call<{ ok: true }>('durum', { place })
+export const ping = (place: 'merkez' | 'okey' | '101' | 'tavla' | 'oyunlar') => call<{ ok: true }>('durum', { place })
 
 /** Masa daveti bağlantısı: davet edilen tıklayınca doğrudan masaya oturur. */
-export const tableLink = (game: string, code: string) => (game === 'tavla' ? `/tavla/?oda=${code}` : `/okey/?oyun=${game}&masa=${code}`)
+export const tableLink = (game: string, code: string) => (game === 'tavla' ? `/tavla/?oda=${code}` : game === 'okey' || game === '101' ? `/okey/?oyun=${game}&masa=${code}` : `/oyunlar/?oyun=${game}&masa=${code}`)
 /** Arkadaşlık davet bağlantısı. */
 export const inviteLink = (code: string) => `${location.origin}/?davet=${code}`

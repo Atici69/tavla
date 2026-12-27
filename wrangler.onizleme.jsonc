@@ -23,7 +23,9 @@
     { "name": "SITE", "class_name": "SiteStore" },
     { "name": "SALONS", "class_name": "SalonDirectory" },
     { "name": "ACCOUNTS", "class_name": "AccountStore" },
-    { "name": "PRESENCE", "class_name": "Presence" }
+    { "name": "PRESENCE", "class_name": "Presence" },
+    { "name": "GAME_TABLES", "class_name": "GameTable" },
+    { "name": "GAME_DIRECTORY", "class_name": "GameDirectory" }
   ] },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
@@ -32,6 +34,7 @@
     { "tag": "v4", "new_sqlite_classes": ["Lobby"] },
     { "tag": "v5", "new_sqlite_classes": ["OkeyTable", "OkeyProfiles", "SiteStore"] },
     { "tag": "v6", "new_sqlite_classes": ["SalonDirectory", "AccountStore"] },
-    { "tag": "v7", "new_sqlite_classes": ["Presence"] }
+    { "tag": "v7", "new_sqlite_classes": ["Presence"] },
+    { "tag": "v8", "new_sqlite_classes": ["GameTable", "GameDirectory"] }
   ]
 }

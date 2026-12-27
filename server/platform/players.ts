@@ -5,7 +5,7 @@ export interface PlayerRow {
   id: string; name: string; avatar: string; okey_token: string | null; tavla_token: string | null
   provider: string | null; provider_sub: string | null; locale: string; created_at: number; seen_at: number
 }
-export type GameKey = 'okey' | '101' | 'tavla'
+export type GameKey = 'okey' | '101' | 'tavla' | 'domino' | 'kizma' | 'emlak' | 'satranc' | 'dama' | 'dorttas' | 'reversi' | 'sudoku' | 'kelime'
 export interface MatchSeat { okeyToken: string; seat: number; outcome: 'win' | 'loss' | 'draw'; score: number; name?: string }
 
 export const SESSION_DAYS = 60
