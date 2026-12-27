@@ -4,7 +4,7 @@ import {
   rollBackgammonDice, type BackgammonMove, type BackgammonPlayer, type BackgammonState,
 } from './engine'
 import { chooseBackgammonTurn } from './bot'
-import type { GameResult } from './profile'
+import type { GameResult, MatchKind } from './profile'
 
 /** Time a player has for one action (roll, move, double answer, undo answer). */
 export const TURN_MS = 60_000
@@ -14,7 +14,9 @@ export const CHAT_MAX_LENGTH = 200
 /** Ready-made messages shown next to the free text box. */
 export const QUICK_CHAT = QUICK_LINES
 
-export interface Seat { token: string; name: string }
+export interface Seat { token: string; name: string; /** Herkese açık oyuncu kimliği (arkadaş eklemek için). */ id?: string }
+/** Bir oyuncunun son turunda yaptığı hamleler (rakibe vurgulanır). */
+export interface TurnRecord { by: BackgammonPlayer; moves: BackgammonMove[] }
 export interface ChatMessage { id: number; seat: BackgammonPlayer; text: string; at?: number }
 export interface CubeState { value: number; owner: BackgammonPlayer | 'center' }
 
@@ -36,6 +38,9 @@ export interface RoomData {
   messages: ChatMessage[]
   nextMessageId: number
   deadline: number | null
+  /** Şu anki turda yapılan hamleler. */
+  turnLog: BackgammonMove[]
+  lastTurn: TurnRecord | null
 }
 
 export type ClientMessage =
@@ -69,11 +74,13 @@ export interface RoomView {
   messages: ChatMessage[]
   deadline: number | null
   now: number
+  lastTurn: TurnRecord | null
+  ids: Record<BackgammonPlayer, string | null>
 }
 
 export type ServerMessage =
   | { type: 'state'; room: RoomView; play?: import('../okey/shared/protocol').PlayInfo | null }
-  | { type: 'error'; message: string; fatal?: boolean }
+  | { type: 'error'; message: string; fatal?: boolean; reason?: 'replaced' }
 
 export const opponentOf = (p: BackgammonPlayer): BackgammonPlayer => (p === 'white' ? 'black' : 'white')
 
@@ -95,6 +102,8 @@ export function emptyRoom(): RoomData {
     messages: [],
     nextMessageId: 1,
     deadline: null,
+    turnLog: [],
+    lastTurn: null,
   }
 }
 
@@ -131,6 +140,8 @@ function freshGame(room: RoomData, random: () => number, now: number): RoomData 
     undoUsed: false,
     messages: [],
     deadline: now + TURN_MS,
+    turnLog: [],
+    lastTurn: null,
   }
 }
 
@@ -145,7 +156,7 @@ export function join(
   const existing = (['white', 'black'] as const).find((s) => room.seats[s]?.token === token)
   const seat = existing ?? (!room.seats.white ? 'white' : !room.seats.black ? 'black' : null)
   if (!seat) throw new Error('Bu masa dolu.')
-  let next: RoomData = { ...room, seats: { ...room.seats, [seat]: { token, name: clean } } }
+  let next: RoomData = { ...room, seats: { ...room.seats, [seat]: { token, name: clean, ...(room.seats[seat]?.id ? { id: room.seats[seat]!.id } : {}) } } }
   if (!next.game && next.seats.white && next.seats.black) {
     const started = newGame(random)
     next = { ...next, ...started, turnStart: started.game, deadline: now + TURN_MS }
@@ -161,6 +172,8 @@ function settle(room: RoomData, game: BackgammonState, now: number): RoomData {
   const next: RoomData = {
     ...room,
     game,
+    lastTurn: closeTurn(room),
+    turnLog: [],
     doubleOffered: null,
     undoRequest: null,
     turnStart: null,
@@ -170,6 +183,12 @@ function settle(room: RoomData, game: BackgammonState, now: number): RoomData {
   }
   if (!result || room.game?.winner) return next
   return { ...next, score: { ...room.score, [result.winner]: room.score[result.winner] + result.points } }
+}
+
+/** Biten turun kaydı; hamle yoksa (geçilen tur) boş liste olarak tutulur. */
+function closeTurn(room: RoomData, by: BackgammonPlayer | undefined = room.game?.currentPlayer): TurnRecord | null {
+  if (!by) return room.lastTurn
+  return { by, moves: room.turnLog }
 }
 
 export function act(
@@ -265,6 +284,7 @@ export function act(
       game: room.turnStart,
       turnStart: null,
       undoRequest: null,
+      turnLog: [],
       turnMoves: 0,
       undoUsed: true,
       deadline: now + TURN_MS,
@@ -289,6 +309,7 @@ export function act(
       ...room,
       game: rolled,
       opening: null,
+      turnLog: [],
       turnStart: rolled,
       turnMoves: 0,
       undoUsed: false,
@@ -300,6 +321,8 @@ export function act(
       ...room,
       game: finishBackgammonTurn(game),
       opening: null,
+      lastTurn: closeTurn(room, seat),
+      turnLog: [],
       turnStart: null,
       turnMoves: 0,
       undoUsed: false,
@@ -308,12 +331,14 @@ export function act(
   }
   if (message.type === 'move') {
     const next = applyBackgammonMove(game, message.move)
-    const base: RoomData = { ...room, opening: null, turnMoves: room.turnMoves + 1, undoRequest: null }
+    const base: RoomData = { ...room, opening: null, turnMoves: room.turnMoves + 1, undoRequest: null, turnLog: [...room.turnLog, message.move] }
     if (next.winner) return settle({ ...base, turnStart: null, turnMoves: 0 }, next, now)
     if (getLegalNextMoves(next).length === 0) {
       return {
         ...base,
         game: finishBackgammonTurn(next),
+        lastTurn: closeTurn(base, seat),
+        turnLog: [],
         turnStart: null,
         turnMoves: 0,
         undoUsed: false,
@@ -408,5 +433,16 @@ export function viewFor(
     messages: room.messages,
     deadline: room.deadline,
     now,
+    lastTurn: room.lastTurn,
+    ids: { white: room.seats.white?.id ?? null, black: room.seats.black?.id ?? null },
   }
+}
+
+/** Biten elin türü: pes, katlama reddi, tek oyun, mars ya da katmerli mars. */
+export function outcomeKind(room: RoomData): MatchKind | null {
+  const game = room.game
+  if (!game?.winner) return null
+  if (room.resigned) return 'resign'
+  if (room.dropped) return 'drop'
+  return getBackgammonResult(game)?.type ?? 'single'
 }
