@@ -4,7 +4,7 @@ import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/ch
 import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, placeAt, validMelds, type Slots } from '../shared/arrange'
 import { evaluateMeld101, isPair101 } from '../games/101/engine'
 import type { Tile } from '../games/okey/types'
-import type { Kind, TableRules } from '../shared/match'
+import { teamScores, type Kind, type TableRules } from '../shared/match'
 import { useTable, type Online } from './useTable'
 import './table.css'
 
@@ -19,7 +19,15 @@ function Face({ tile, okey, small }: { tile: Tile; okey: Tile; small?: boolean }
 }
 
 export default function Table({ kind, online, rules, onExit }: { kind: Kind; online: Online | null; rules?: TableRules; onExit: () => void }) {
-  const { view, names, chat, play, error, status, send, say, next } = useTable(kind, online, rules)
+  const { view, names, chat, play, totals, deadline, error, status, send, say, next } = useTable(kind, online, rules)
+  const [scoresOpen, setScoresOpen] = useState(false)
+  // Tur süresi çubuğu: sıradaki oyuncunun kalan süresi (yalnız online, yalnız insan sırasında anlamlı).
+  const [tick, setTick] = useState(() => Date.now())
+  useEffect(() => {
+    if (!deadline) return
+    const timer = window.setInterval(() => setTick(Date.now()), 500)
+    return () => window.clearInterval(timer)
+  }, [deadline])
   const [warn, setWarn] = useState<string | null>(null)
   const [cols, setCols] = useState(() => (window.innerWidth < 700 ? 13 : 16))
   const [slots, setSlots] = useState<Slots>([])
@@ -201,7 +209,7 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
   // Bileşen değil düz işlev: her çizimde yeniden kurulmasın, sürükleme yarıda kesilmesin.
   const rakip = (seat: number, place: string) => (
     <div className={`rakip ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
-      <div className="etiket"><b>{names[seat]}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>{bubbles.get(seat) && <span className="balon">{bubbles.get(seat)}</span>}</div>
+      <div className="etiket"><b>{names[seat]}{view.rules?.partners && seat === rel(2) ? ' · eşin' : ''}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>{bubbles.get(seat) && <span className="balon">{bubbles.get(seat)}</span>}</div>
       <div className="arka-istaka">{Array.from({ length: Math.min(view.counts[seat], 15) }, (_, i) => <i key={i} />)}</div>
     </div>
   )
@@ -232,6 +240,7 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
         <button onClick={onExit}>← Lobi</button>
         <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small> · Masa {online.code}</small>}</strong>
         {online && <PlayTimer play={play} />}
+        {totals && totals.hands > 0 && <button className="puan-dugme" onClick={() => setScoresOpen(!scoresOpen)}>Puanlar</button>}
         {is101 && <span className="kural">{r?.folding ? 'Katlamalı' : 'Katlamasız'} · {assisted ? 'Yardımlı' : 'Yardımsız'}</span>}
         {is101 && assisted && !amOpen && <div className="sayac" aria-live="polite" title={`Açmak için ${needPoints} puan veya ${needPairs} çift`}>
           <small>ISTAKA</small><b className={points >= needPoints ? 'yeter' : ''}>{points}</b><small>/ {needPoints}</small>
@@ -245,6 +254,9 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
           <button onClick={() => setChatOpen(!chatOpen)}>💬{unread > 0 && <em>{unread}</em>}</button>
         </> : <button onClick={next}>Yeni el</button>}
       </header>
+      {deadline - tick > 3000 && !view.finished && <div className={`tur-suresi${view.turn === view.seat ? ' benim' : ''}`} aria-label="Kalan süre">
+        <i style={{ width: `${Math.min(100, ((deadline - tick) / 60_000) * 100)}%` }} /><small>{view.turn === view.seat ? 'Senin süren' : `${names[view.turn]} düşünüyor`} · {Math.ceil((deadline - tick) / 1000)} sn</small>
+      </div>}
 
       <main>
         {rakip(rel(2), "ust")}
@@ -273,9 +285,17 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
           </div>
         </div>
         {view.result && <div className="sonuc">
-          <h3>{view.result.winner === null ? 'Taşlar bitti' : view.result.winner === view.seat ? '🎉 Kazandın!' : `${names[view.result.winner]} kazandı`}</h3>
-          <ul>{view.result.scores.map((score, seat) => <li key={seat}><span>{names[seat]}</span><b>{score} ceza</b></li>)}</ul>
+          <h3>{view.result.winner === null ? 'Taşlar bitti'
+            : view.result.winner === view.seat ? '🎉 Kazandın!'
+              : r?.partners && view.result.winner === rel(2) ? `🎉 Eşin ${names[view.result.winner]} bitirdi, takımınız kazandı!`
+                : `${names[view.result.winner]} kazandı`}</h3>
+          <ScoreTable names={names} hand={view.result.scores} totals={totals} partners={!!r?.partners} me={view.seat} />
           <button onClick={next}>Yeni el</button>
+        </div>}
+        {scoresOpen && totals && !view.result && <div className="sonuc">
+          <h3>Puan tablosu · {totals.hands} el</h3>
+          <ScoreTable names={names} totals={totals} partners={!!r?.partners} me={view.seat} />
+          <button onClick={() => setScoresOpen(false)}>Kapat</button>
         </div>}
       </main>
 
@@ -334,5 +354,24 @@ export default function Table({ kind, online, rules, onExit }: { kind: Kind; onl
         </form>
       </aside>}
     </div>
+  )
+}
+
+
+/** El puanı ve toplam (düşük olan iyidir). Eşli 101'de takım toplamları da gösterilir. */
+function ScoreTable({ names, hand, totals, partners, me }: { names: string[]; hand?: number[]; totals: { hands: number; scores: number[] } | null; partners: boolean; me: number }) {
+  const total = totals?.scores ?? [0, 0, 0, 0]
+  const rows = [0, 1, 2, 3]
+  const teams = partners ? [[0, 2], [1, 3]] : []
+  const teamHand = hand ? teamScores(hand) : null
+  const teamTotal = teamScores(total)
+  return (
+    <table className="puan-tablo">
+      <thead><tr><th>Oyuncu</th>{hand && <th>Bu el</th>}<th>Toplam{totals ? ` (${totals.hands})` : ''}</th></tr></thead>
+      <tbody>
+        {rows.map((seat) => <tr key={seat} className={seat === me ? 'ben' : ''}><td>{names[seat]}</td>{hand && <td>{hand[seat]}</td>}<td>{total[seat]}</td></tr>)}
+        {teams.map((team, t) => <tr key={`t${t}`} className="takim"><td>{team.includes(me) ? 'Senin takımın' : 'Rakip takım'}</td>{teamHand && <td>{teamHand[t]}</td>}<td>{teamTotal[t]}</td></tr>)}
+      </tbody>
+    </table>
   )
 }

@@ -17,7 +17,19 @@ export type Match = (
   owners?: Record<string, number>
   /** 101: yardımlı masa (varsayılan). Yardımsızda hatalı açış 101 ceza. */
   assisted?: boolean
+  /** 101 eşli: 0 ile 2, 1 ile 3 aynı takım; takım puanı iki oyuncunun toplamı. */
+  partners?: boolean
 }
+
+/** El sonu puanlarını takım puanlarına çevirir (eşli 101). */
+export const teamScores = (scores: number[]) => [scores[0] + scores[2], scores[1] + scores[3]]
+
+/** Birkaç el boyunca toplam puan (düşük olan iyidir). */
+export interface Totals { hands: number; scores: number[] }
+export const addTotals = (totals: Totals | undefined, scores: number[]): Totals => ({
+  hands: (totals?.hands ?? 0) + 1,
+  scores: [0, 1, 2, 3].map((i) => (totals?.scores[i] ?? 0) + (scores[i] ?? 0)),
+})
 
 export type Action =
   | { type: 'drawWall' }
@@ -30,10 +42,10 @@ export type Action =
   | { type: 'autoLay' }
 
 /** 101 masa kuralları: katlamalı ve yardımlı (sayaç, ipuçları; yardımsızda hatalı açış 101 ceza). */
-export interface TableRules { folding?: boolean; assisted?: boolean }
+export interface TableRules { folding?: boolean; assisted?: boolean; partners?: boolean }
 
 export function createMatch(kind: Kind, rules: TableRules = {}): Match {
-  if (kind === '101') return { kind, game: S.createGameState101(SEATS, SEATS[0], Math.random, { folding: rules.folding }), assisted: rules.assisted !== false }
+  if (kind === '101') return { kind, game: S.createGameState101(SEATS, SEATS[0], Math.random, { folding: rules.folding }), assisted: rules.assisted !== false, partners: Boolean(rules.partners) }
   const round = createRound()
   const dealt = dealRound(round, SEATS, SEATS[0])
   return { kind, game: createGameState(dealt.hands, dealt.wall, SEATS[0]), indicator: round.indicator, okey: round.okey }
@@ -195,7 +207,7 @@ export interface View {
   canLay: boolean
   result: { winner: number | null; scores: number[] } | null
   /** 101: açılış barajı ve masa kuralları. */
-  rules?: { folding: boolean; assisted: boolean; needPoints: number; needPairs: number; bestSeat: number | null; best: number }
+  rules?: { folding: boolean; assisted: boolean; partners: boolean; needPoints: number; needPairs: number; bestSeat: number | null; best: number }
 }
 
 /** Bir oyuncunun görmesine izin verilen bilgiler; rakip elleri asla gönderilmez. */
@@ -234,7 +246,7 @@ export function viewFor(m: Match, seat: number): View {
     result: g.roundResult ? { winner: seatOf(g.roundResult.winnerId), scores: SEATS.map((id) => g.roundResult!.scores[id]) } : null,
     rules: (() => {
       const need = S.required101(g)
-      return { folding: Boolean(g.folding), assisted: m.assisted !== false, needPoints: need.points, needPairs: need.pairs, bestSeat: need.by ? seatOf(need.by) : null, best: need.best }
+      return { folding: Boolean(g.folding), assisted: m.assisted !== false, partners: Boolean(m.partners), needPoints: need.points, needPairs: need.pairs, bestSeat: need.by ? seatOf(need.by) : null, best: need.best }
     })(),
   }
 }

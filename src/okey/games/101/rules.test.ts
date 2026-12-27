@@ -44,3 +44,15 @@ describe('101 kuralları', () => {
     }
   }, 60000)
 })
+
+describe('puan tablosu ve eşli', () => {
+  it('toplam puan eller boyunca birikir, takım puanı iki eşin toplamı', async () => {
+    const { addTotals, teamScores } = await import('../../shared/match')
+    const t = addTotals(addTotals(undefined, [0, 50, 202, 30]), [40, 0, 10, 202])
+    expect(t).toEqual({ hands: 2, scores: [40, 50, 212, 232] })
+    expect(teamScores(t.scores)).toEqual([252, 282])
+  })
+  it('eşli masa kuralı görünüme geçer', () => {
+    expect(viewFor(createMatch('101', { partners: true }), 1).rules?.partners).toBe(true)
+  })
+})

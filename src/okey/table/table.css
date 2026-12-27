@@ -116,3 +116,14 @@ html:has(.masa),body:has(.masa){overscroll-behavior:none}
 .araclar .ana.yesil{background:#2fae62;color:#fff;border-color:#2fae62}
 .araclar .ana.kirmizi{background:#b8433a;color:#fff;border-color:#b8433a}
 @media(max-width:560px){.kural{display:none}.sayac b{font-size:20px}.masa header strong{font-size:13px}}
+/* Tur süresi, puan tablosu */
+.tur-suresi{position:relative;height:18px;margin:0 10px 4px;border-radius:999px;background:#ffffff14;overflow:hidden}
+.tur-suresi i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#e0c378,#c9752a);transition:width .5s linear}
+.tur-suresi.benim i{background:linear-gradient(90deg,#7dffb0,#2fae62)}
+.tur-suresi small{position:relative;z-index:1;display:block;text-align:center;font-size:11px;font-weight:800;line-height:18px;color:#fff;text-shadow:0 1px 2px #0008}
+.puan-dugme{font-size:12px}
+.puan-tablo{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:13px}
+.puan-tablo th,.puan-tablo td{padding:4px 6px;text-align:right}.puan-tablo th:first-child,.puan-tablo td:first-child{text-align:left}
+.puan-tablo th{font-size:11px;color:#c9b47f}
+.puan-tablo tr.ben td{color:#7dffb0;font-weight:800}
+.puan-tablo tr.takim td{border-top:1px solid #e0c37855;font-weight:800;color:#ffe7a8}

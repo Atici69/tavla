@@ -1,4 +1,4 @@
-import { apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules } from '../src/okey/shared/match'
+import { addTotals, apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type Totals } from '../src/okey/shared/match'
 import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
@@ -132,7 +132,7 @@ export class OkeyProfiles {
 }
 
 interface Seat { token: string; name: string; paid: boolean }
-interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules }
+interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules; totals?: Totals }
 const BOT_NAMES = ['Arda (bot)', 'Deniz (bot)', 'Emre (bot)', 'Ece (bot)']
 const BOT_DELAY = 900
 const TURN_LIMIT = 60_000
@@ -187,7 +187,9 @@ export class OkeyTable {
         const charge = await this.profile('/internal/charge', { token, name, stake })
         if (!charge.ok) return refuse('Bu masa için çipin yetmiyor. Günlük bonusunu al.')
         paid = true
-        const rules: TableRules = { folding: url.searchParams.get('kat') === '1', assisted: url.searchParams.get('yardim') !== '0' }
+        const rules: TableRules = kind === '101'
+          ? { folding: url.searchParams.get('kat') === '1', assisted: url.searchParams.get('yardim') !== '0', partners: url.searchParams.get('esli') === '1' }
+          : {}
         this.saved ??= { kind, stake, match: createMatch(kind, rules), seats: [null, null, null, null], chat: [], settled: false, deadline: 0, rules }
       }
       this.saved.seats[seat] = { token, name, paid }
@@ -275,12 +277,17 @@ export class OkeyTable {
     const saved = this.saved!
     if (saved.settled || !saved.match.game.finished) return
     saved.settled = true
-    const winner = viewFor(saved.match, 0).result?.winner ?? null
+    const result = viewFor(saved.match, 0).result
+    const winner = result?.winner ?? null
+    if (result) saved.totals = addTotals(saved.totals, result.scores)
+    // Eşli 101'de bitiren takımın iki oyuncusu potu paylaşır.
+    const partners = saved.rules?.partners === true
     for (let seat = 0; seat < 4; seat += 1) {
       const player = saved.seats[seat]
       if (!player?.paid) continue
       if (winner === null) await this.profile('/internal/pay', { token: player.token, amount: saved.stake })
-      else if (winner === seat) await this.profile('/internal/pay', { token: player.token, amount: saved.stake * 4, win: true })
+      else if (winner === seat) await this.profile('/internal/pay', { token: player.token, amount: partners ? saved.stake * 2 : saved.stake * 4, win: true })
+      else if (partners && (winner + 2) % 4 === seat) await this.profile('/internal/pay', { token: player.token, amount: saved.stake * 2, win: true })
     }
   }
 
@@ -307,7 +314,7 @@ export class OkeyTable {
     }
     const names = saved.seats.map((s, i) => s?.name ?? BOT_NAMES[i])
     for (let seat = 0; seat < 4; seat += 1) {
-      const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, chat: saved.chat, stake: saved.stake, deadline: saved.deadline, play: this.plays.get(seat) ?? null })
+      const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, chat: saved.chat, stake: saved.stake, deadline: saved.deadline, play: this.plays.get(seat) ?? null, totals: saved.totals ?? null })
       for (const socket of this.state.getWebSockets(String(seat))) {
         if (socket.readyState === WebSocket.OPEN) socket.send(data)
       }

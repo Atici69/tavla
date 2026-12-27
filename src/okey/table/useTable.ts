@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type View } from '../shared/match'
+import { addTotals, apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type Totals, type View } from '../shared/match'
 import type { ChatLine, PlayInfo, ServerMessage } from '../shared/protocol'
 import { playerName, playerToken } from './player'
 
@@ -9,6 +9,9 @@ export interface TableDriver {
   names: string[]
   chat: ChatLine[]
   play: PlayInfo | null
+  totals: Totals | null
+  /** Sıradaki oyuncunun süresinin bittiği an (sunucu saati), yoksa 0. */
+  deadline: number
   error: string
   status: string
   send: (action: Action) => void
@@ -18,10 +21,19 @@ export interface TableDriver {
 
 export function useTable(kind: Kind, online: Online | null, rules: TableRules = {}): TableDriver {
   const [match, setMatch] = useState<Match | null>(() => (online ? null : createMatch(kind, rules)))
-  const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[]; play?: PlayInfo | null } | null>(null)
+  const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[]; play?: PlayInfo | null; totals?: Totals | null; deadline?: number } | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState(online ? 'Masaya bağlanılıyor…' : '')
   const socket = useRef<WebSocket | null>(null)
+  // Bilgisayara karşı oyunda toplam puan tarayıcıda tutulur.
+  const [localTotals, setLocalTotals] = useState<Totals | null>(null)
+  const counted = useRef<Match | null>(null)
+  useEffect(() => {
+    if (online || !match?.game.finished || counted.current === match) return
+    counted.current = match
+    const result = viewFor(match, 0).result
+    if (result) setLocalTotals((t) => addTotals(t ?? undefined, result.scores))
+  }, [online, match])
 
   useEffect(() => {
     if (!online) return
@@ -29,7 +41,7 @@ export function useTable(kind: Kind, online: Online | null, rules: TableRules = 
     let retry = 0
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const query = new URLSearchParams({ token: playerToken(), name: playerName(), stake: String(online.stake), kat: online.rules?.folding ? '1' : '0', yardim: online.rules?.assisted === false ? '0' : '1' })
+      const query = new URLSearchParams({ token: playerToken(), name: playerName(), stake: String(online.stake), kat: online.rules?.folding ? '1' : '0', yardim: online.rules?.assisted === false ? '0' : '1', esli: online.rules?.partners ? '1' : '0' })
       const ws = new WebSocket(`${scheme}://${location.host}/ws/${kind}/${online.code}?${query}`)
       socket.current = ws
       ws.onopen = () => setStatus('')
@@ -72,6 +84,8 @@ export function useTable(kind: Kind, online: Online | null, rules: TableRules = 
     names: remote?.names ?? ['Sen', 'Arda', 'Deniz', 'Emre'],
     chat: remote?.chat ?? [],
     play: remote?.play ?? null,
+    totals: online ? remote?.totals ?? null : localTotals,
+    deadline: online ? remote?.deadline ?? 0 : 0,
     error, status, send,
     say: (text) => socket.current?.send(JSON.stringify({ t: 'chat', text })),
     next: () => {

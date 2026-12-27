@@ -16,7 +16,8 @@ const saveRule = (key: string, value: boolean) => { try { localStorage.setItem(k
 export default function Lobby({ kind, chips, autoQuick, onPlay: play }: { kind: Kind; chips: number | null; autoQuick?: boolean; onPlay: (online: Online | null, rules: TableRules) => void }) {
   const [folding, setFolding] = useState(() => readRule('101-katlamali', false))
   const [assisted, setAssisted] = useState(() => readRule('101-yardimli', true))
-  const rules: TableRules = kind === '101' ? { folding, assisted } : {}
+  const [partners, setPartners] = useState(() => readRule('101-esli', false))
+  const rules: TableRules = kind === '101' ? { folding, assisted, partners } : {}
   const onPlay = (online: Online | null) => play(online ? { ...online, rules } : null, rules)
   const [name, setName] = useState(playerName)
   const [finding, setFinding] = useState(false)
@@ -59,6 +60,10 @@ export default function Lobby({ kind, chips, autoQuick, onPlay: play }: { kind: 
         <div className="secim" role="group" aria-label="Yardım">
           <button className={assisted ? 'secili' : ''} onClick={() => { setAssisted(true); saveRule('101-yardimli', true) }}>Yardımlı<small>Istaka sayacı, per puanları, işlenebilir taş uyarısı</small></button>
           <button className={!assisted ? 'secili' : ''} onClick={() => { setAssisted(false); saveRule('101-yardimli', false) }}>Yardımsız<small>Sayaç yok; hatalı açış 101 ceza</small></button>
+        </div>
+        <div className="secim" role="group" aria-label="Takım">
+          <button className={!partners ? 'secili' : ''} onClick={() => { setPartners(false); saveRule('101-esli', false) }}>Tek<small>Herkes kendi için oynar</small></button>
+          <button className={partners ? 'secili' : ''} onClick={() => { setPartners(true); saveRule('101-esli', true) }}>Eşli<small>Karşındaki oyuncu takım arkadaşın</small></button>
         </div>
         <p className="odul-not">Kurallar senin açtığın masada geçerli. Dolu bir masaya oturursan o masanın kuralı geçerli olur.</p>
       </div>}

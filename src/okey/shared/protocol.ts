@@ -23,5 +23,5 @@ export interface PlayInfo { ms: number; tier: number; chips: number; award: numb
 export interface ChatLine { seat: number; name: string; text: string; at: number }
 export type ClientMessage = { t: 'action'; action: Action } | { t: 'chat'; text: string } | { t: 'next' }
 export type ServerMessage =
-  | { t: 'state'; view: View; names: string[]; chat: ChatLine[]; stake: number; deadline: number; play?: PlayInfo | null }
+  | { t: 'state'; view: View; names: string[]; chat: ChatLine[]; stake: number; deadline: number; play?: PlayInfo | null; totals?: import('./match').Totals | null }
   | { t: 'error' | 'fatal'; message: string }
