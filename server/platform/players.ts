@@ -6,7 +6,7 @@ export interface PlayerRow {
   provider: string | null; provider_sub: string | null; locale: string; created_at: number; seen_at: number
 }
 export type GameKey = 'okey' | '101' | 'tavla' | 'domino' | 'kizma' | 'emlak' | 'satranc' | 'dama' | 'dorttas' | 'reversi' | 'sudoku' | 'kelime'
-export interface MatchSeat { okeyToken: string; playerId?: string; seat: number; outcome: 'win' | 'loss' | 'draw'; score: number; name?: string }
+export interface MatchSeat { okeyToken: string; playerId?: string; tavlaToken?: string; seat: number; outcome: 'win' | 'loss' | 'draw'; score: number; name?: string }
 
 export const SESSION_DAYS = 60
 export const OKEY_TOKEN = /^[a-z0-9-]{16,64}$/i
@@ -138,7 +138,9 @@ export async function recordMatch(db: D1Database, match: { id: string; game: Gam
   if (!inserted.meta.changes) return
   for (const seat of match.seats) {
     // Tek kişilik oyunlar (bulmacalar) oyuncuyu doğrudan oturumdan bilir; masa oyunları okey anahtarıyla gelir.
-    const player = seat.playerId ? { id: seat.playerId } : OKEY_TOKEN.test(seat.okeyToken) ? await guestFor(db, seat.okeyToken, '', seat.name ?? 'Oyuncu', now) : null
+    const player = seat.playerId ? { id: seat.playerId }
+      : seat.tavlaToken && TAVLA_TOKEN.test(seat.tavlaToken) ? await guestFor(db, '', seat.tavlaToken, seat.name ?? 'Oyuncu', now)
+        : OKEY_TOKEN.test(seat.okeyToken) ? await guestFor(db, seat.okeyToken, '', seat.name ?? 'Oyuncu', now) : null
     if (!player) continue
     const win = seat.outcome === 'win' ? 1 : 0
     await db.batch([

@@ -163,3 +163,4 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .bell-item.new{background:#fff0f8}
 .bell-item a{align-self:flex-start;text-decoration:none}
 .more-games{display:block;margin:14px auto 0;max-width:560px;text-align:center;padding:14px 18px;border-radius:999px;background:#fff;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #7b2cff22}
+.pcard-privacy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid #0001}

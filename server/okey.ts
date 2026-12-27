@@ -87,6 +87,16 @@ export class OkeyProfiles {
       ])
       return json({ profiles: Object.fromEntries(profiles), weekly: Object.fromEntries(weeks) })
     }
+    if (url.pathname === '/internal/sil' && request.method === 'POST') {
+      // KVKK: oyuncunun çip profili, haftalık puanları ve sıralamadaki satırı silinir.
+      const token = String((await request.json<{ token?: string }>().catch(() => ({} as { token?: string }))).token ?? '')
+      if (!TOKEN.test(token)) return json({ error: 'Geçersiz oyuncu anahtarı.' }, 400)
+      const weeks = [...(await this.state.storage.list({ prefix: 'w:' })).keys()].filter((k) => k.endsWith(`:${token}`))
+      const keys = [`p:${token}`, ...weeks]
+      for (let i = 0; i < keys.length; i += 128) await this.state.storage.delete(keys.slice(i, i + 128))
+      await this.state.storage.put('top', (await this.top()).filter((r) => r.token !== token))
+      return json({ ok: true })
+    }
     if (url.pathname === '/api/haftalik') {
       const week = weekOf(Date.now())
       const rows = await this.state.storage.list<{ name: string; points: number }>({ prefix: `w:${week}:` })

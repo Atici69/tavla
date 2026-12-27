@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { forgetPlayer, type PrivacyEnv } from './platform/privacy'
 import { createSession, linkProvider, playerFromSession } from './platform/players'
 import { SESSION_COOKIE, sessionCookie } from './platform/routes'
 
@@ -200,6 +201,11 @@ export async function accountFetch(request: Request, env: AccountEnv): Promise<R
   }
   if (path === '/auth/hesap-sil' && request.method === 'POST') {
     const removed = jar.oturum ? await store(env).remove(jar.oturum) : false
+    // KVKK: hesapla birlikte ortak platform kaydı ve oyun profilleri de silinir.
+    if (removed && env.DB) {
+      const player = await playerFromSession(env.DB, jar[SESSION_COOKIE])
+      if (player) await forgetPlayer(env as PrivacyEnv, player).catch((error) => console.error('veri silme', error))
+    }
     return json({ ok: removed }, removed ? 200 : 401, [cookie('oturum', '', 0), sessionCookie('', 0)])
   }
   return null

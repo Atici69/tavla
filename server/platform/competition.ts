@@ -15,7 +15,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS quest_claims (player_id TEXT NOT NULL, period_key TEXT NOT NULL, quest TEXT NOT NULL, xp INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player_id, period_key, quest))`,
 ]
 const ready = new WeakMap<D1Database, Promise<void>>()
-async function schema(db: D1Database) {
+export async function schema(db: D1Database) {
   await ensureSchema(db)
   let p = ready.get(db)
   if (!p) { p = db.batch(SCHEMA.map((s) => db.prepare(s))).then(() => undefined); ready.set(db, p) }
