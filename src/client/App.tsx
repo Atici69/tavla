@@ -25,7 +25,7 @@ export default function App() {
     return code && load('tavla-room') === code ? { kind: 'online', code, create: false } : { kind: 'home' }
   })
 
-  const home = () => { save('tavla-room', ''); history.replaceState(null, '', '/'); setInvite(''); setScreen({ kind: 'home' }) }
+  const home = () => { save('tavla-room', ''); history.replaceState(null, '', location.pathname); setInvite(''); setScreen({ kind: 'home' }) }
   const play = (code: string, create: boolean) => { save('tavla-name', name); setScreen({ kind: 'online', code, create }) }
   const paired = useCallback((code: string) => play(code, false), [name])
 
@@ -50,7 +50,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <button className="logo" onClick={home}>⚄ TAVLA</button>
+      <nav className="topnav"><a className="back" href="/">‹ Oyunlar</a><button className="logo" onClick={home}>⚄ TAVLA</button></nav>
       {screen.kind === 'solo' && <Solo onExit={home} />}
       {screen.kind === 'learn' && <Learn onExit={home} />}
       {screen.kind === 'quick' && <Quick name={name || 'Oyuncu'} onPaired={paired} onExit={home} />}

@@ -16,7 +16,7 @@ export default function Online({ code, name, create, onExit }: { code: string; n
   const socket = useRef<WebSocket | null>(null)
   // Sunucu saati ile tarayıcı saati arasındaki fark (milisaniye).
   const offset = useRef(0)
-  const link = `${location.origin}/?oda=${code}`
+  const link = `${location.origin}/tavla/?oda=${code}`
 
   useEffect(() => {
     let stopped = false

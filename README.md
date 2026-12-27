@@ -1,4 +1,18 @@
-# Tavla
+# Ultra Oyun: Okey, 101 ve Tavla
+
+Tek site, tek Cloudflare Worker (`tavla-site`, ultraentegre.site):
+
+- `/` ana sayfa: banner slaytı, oyun kartları, ekran görüntüleri, videolar (içerik yönetim panelinden gelir).
+- `/okey/` Klasik Okey ve 101 Okey (`/okey/?oyun=101` doğrudan 101 lobisini açar). Kod: `src/okey`, sunucu: `server/okey.ts`.
+- `/tavla/` Tavla. Kod: `src/client`, `src/shared`, sunucu: `server/index.ts`.
+- `/yonetim/` yönetim paneli: site adı, kayan duyurular, bannerlar, ekran görüntüleri, videolar (YouTube bağlantısı veya 1,9 MB'a kadar dosya). Sunucu: `server/site.ts`.
+
+### Yönetim paneli parolası
+Parola kodda yoktur. Cloudflare panelinde Workers & Pages > tavla-site > Settings > Variables and Secrets > Add > Type: Secret, Name: `ADMIN_KEY`, Value: en az 8 karakterlik parolan. Kaydedince `/yonetim/` adresinden bu parolayla girilir. Aynı parola `/admin.html` maç sayacını da açar.
+
+Okey Arena kodu önceden ayrı depodaydı (Atici69/okey-arena); 27 Aralık 2026'da bu depoya taşındı.
+
+## Tavla
 
 Davet linkiyle veya rastgele rakiplerle iki kişilik online tavla. Üyelik ve indirme yok. Bilgisayara karşı oynama da var.
 

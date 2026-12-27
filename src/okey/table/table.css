@@ -1,0 +1,58 @@
+.masa{position:fixed;inset:0;height:100dvh;z-index:50;display:flex;flex-direction:column;background:#0d1916;color:#eef2e8;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.masa button{border:1px solid #47604f;border-radius:10px;background:#1d3428;color:#eef2e8;padding:8px 12px;font-size:13px;font-weight:700}
+.masa button:disabled{opacity:.45}
+.masa button.ana{background:#e0c378;border-color:#e0c378;color:#1b241d}
+.masa-bos{align-items:center;justify-content:center;gap:16px}
+.masa header{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.masa header strong{flex:1;text-align:center;font-size:13px;letter-spacing:1px}
+.masa header small{color:#9fb3a5;letter-spacing:0}
+.masa header em{background:#d9534f;border-radius:99px;padding:0 6px;margin-left:4px;font-style:normal;font-size:11px}
+.masa main{position:relative;flex:1;min-height:0;margin:0 8px;border-radius:22px;border:6px solid #5b3f27;background:radial-gradient(ellipse at center,#2b7350,#14402c);display:grid;grid-template:"ust ust ust" auto "sol orta sag" 1fr / auto minmax(0,1fr) auto;gap:6px;padding:6px}
+.oyuncu{display:flex;flex-direction:column;align-items:center;background:#0b2117cc;border:2px solid transparent;border-radius:12px;padding:5px 8px;font-size:12px;max-width:92px;text-align:center;overflow:hidden}
+.oyuncu b{white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+.oyuncu small{font-size:10px;color:#b9ccbd}
+.oyuncu.sirada{border-color:#f0d183;box-shadow:0 0 14px #f0d18388}
+.oyuncu.ust{grid-area:ust;justify-self:center}.oyuncu.sol{grid-area:sol;align-self:center}.oyuncu.sag{grid-area:sag;align-self:center}
+.orta{grid-area:orta;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0}
+.perler{flex:1;min-height:0;overflow:auto;width:100%;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:6px}
+.perler p{font-size:12px;color:#c5d8c8;text-align:center;margin:auto}
+.per{display:flex;gap:1px;padding:3px;border-radius:7px;background:#0b2117aa;border:1px dashed #9ab99f55}
+.yigin{display:flex;align-items:flex-end;gap:14px}
+.masa .yigin>button,.yigin>div{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:0;color:#eef2e8}
+.masa .yigin>button:disabled{opacity:.75}
+.yigin small{font-size:10px;font-weight:800;letter-spacing:1px}
+.yigin .tas,.yigin .kapali,.yigin .yuva{width:44px;height:62px;font-size:26px}
+.kapali{display:grid;place-items:center;border-radius:7px;background:linear-gradient(145deg,#eadfbe,#bfae82);color:#263b2c;font-size:18px!important;font-weight:800;box-shadow:0 3px 0 #857650}
+.yigin .yuva{display:block;border:2px dashed #cfe0d055;border-radius:7px}
+.sonuc{position:absolute;inset:0;margin:auto;width:min(280px,92%);height:max-content;max-height:100%;overflow:auto;background:#10241bf2;border:1px solid #e0c378;border-radius:16px;padding:14px;text-align:center}
+.sonuc h3{margin:0 0 8px}.sonuc ul{list-style:none;padding:0;margin:0 0 10px}.sonuc li{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
+.ipucu{margin:0;padding:5px 10px;font-size:12px;text-align:center;color:#bcd0c0;min-height:27px}
+.ipucu.hata{color:#ffd27a}
+.araclar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:0 8px 6px}
+.araclar label{font-size:12px;display:flex;align-items:center;gap:4px}
+.istaka{--w:min(100vw - 12px,1000px,170dvh);width:var(--w);margin:0 auto 6px;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));row-gap:6px;padding:6px 4px;border-radius:10px;background:linear-gradient(#a9774a,#7a5230);box-shadow:inset 0 2px 0 #d8a878,0 -2px 12px #0006}
+.istaka .yuva{aspect-ratio:2/3;border-bottom:3px solid #4d321c;padding:0 1px}
+.tut{width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+.tut.secili{transform:translateY(-8px)}.tut.secili .tas{outline:3px solid #ffe08a}
+.tut.suruklenen{opacity:.25}
+.tut .tas{width:100%;height:100%;font-size:calc(var(--w) / var(--cols) * .58)}
+.tas{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;background:linear-gradient(150deg,#fffef8,#e8e1cc);box-shadow:0 2px 0 #b3a98e,0 3px 5px #0004;line-height:1;pointer-events:none}
+.tas b{font-family:Georgia,serif}
+.tas i{width:.28em;height:.28em;border-radius:50%;background:currentColor;margin-top:.12em}
+.tas.red{color:#c8322b}.tas.blue{color:#1668b8}.tas.black{color:#1d2320}.tas.yellow{color:#c98a00}.tas.sahte{color:#7a5cb0}
+.tas.okey{background:linear-gradient(150deg,#fff6cf,#f0d27a)}
+.tas.kucuk{width:21px;height:30px;font-size:13px;border-radius:4px}
+.hayalet{position:fixed;width:42px;height:62px;font-size:26px;transform:translate(-50%,-75%) rotate(4deg);pointer-events:none;z-index:70}
+.hayalet .tas{width:100%;height:100%}
+.sohbet{position:absolute;right:0;bottom:0;top:auto;width:min(360px,100%);height:min(65%,520px);display:flex;flex-direction:column;background:#10221a;border:1px solid #47604f;border-radius:16px 16px 0 0;padding:10px;gap:8px;z-index:60}
+.sohbet-bas{display:flex;justify-content:space-between;align-items:center}
+.sohbet ul{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse}
+.sohbet ul{flex-direction:column}
+.sohbet li{margin-bottom:6px;font-size:14px;overflow-wrap:anywhere}
+.sohbet li span{display:inline-block;background:#1d3428;border-radius:10px;padding:6px 10px}
+.sohbet li.ben{text-align:right}.sohbet li.ben span{background:#4b6b3f}
+.masa .sohbet li button{display:block;background:none;border:0;padding:0;font-size:11px;color:#c9b47f}
+.hazir{display:flex;gap:6px;overflow-x:auto}.hazir button{white-space:nowrap;flex:none}
+.sohbet form{display:flex;gap:6px}
+.sohbet input{flex:1;min-width:0;border-radius:10px;border:1px solid #47604f;background:#0b1812;color:#fff;padding:8px 10px;font-size:16px}
+@media(max-height:520px){.masa header{padding:2px 8px}.ipucu{min-height:0;padding:2px}.araclar{padding-bottom:3px}.araclar button{padding:4px 10px}.istaka{--w:min(100vw - 12px,1000px,130dvh);row-gap:2px;margin-bottom:2px}.yigin .tas,.yigin .kapali,.yigin .yuva{width:32px;height:44px;font-size:19px}}

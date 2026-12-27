@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { apply, botTurn, createMatch, turnSeat, viewFor, type Action, type Kind, type Match, type View } from '../shared/match'
+import type { ChatLine, ServerMessage } from '../shared/protocol'
+import { playerName, playerToken } from './player'
+
+export interface Online { code: string; stake: number }
+export interface TableDriver {
+  view: View | null
+  names: string[]
+  chat: ChatLine[]
+  error: string
+  status: string
+  send: (action: Action) => void
+  say: (text: string) => void
+  next: () => void
+}
+
+export function useTable(kind: Kind, online: Online | null): TableDriver {
+  const [match, setMatch] = useState<Match | null>(() => (online ? null : createMatch(kind)))
+  const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[] } | null>(null)
+  const [error, setError] = useState('')
+  const [status, setStatus] = useState(online ? 'Masaya bağlanılıyor…' : '')
+  const socket = useRef<WebSocket | null>(null)
+
+  useEffect(() => {
+    if (!online) return
+    let closed = false
+    let retry = 0
+    const connect = () => {
+      const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+      const query = new URLSearchParams({ token: playerToken(), name: playerName(), stake: String(online.stake) })
+      const ws = new WebSocket(`${scheme}://${location.host}/ws/${kind}/${online.code}?${query}`)
+      socket.current = ws
+      ws.onopen = () => setStatus('')
+      ws.onmessage = (event) => {
+        const message = JSON.parse(event.data) as ServerMessage
+        if (message.t === 'state') { setRemote(message); setError('') }
+        else if (message.t === 'error') setError(message.message)
+        else { closed = true; setStatus(message.message) }
+      }
+      ws.onclose = (event) => {
+        if (closed || event.reason === 'başka sekme') return
+        setStatus('Bağlantı koptu, yeniden deneniyor…')
+        retry = window.setTimeout(connect, 2000)
+      }
+    }
+    connect()
+    return () => { closed = true; window.clearTimeout(retry); socket.current?.close() }
+  }, [kind, online])
+
+  // Bilgisayara karşı oyunda bot sırası.
+  useEffect(() => {
+    if (online || !match || match.game.finished || turnSeat(match) === 0) return
+    const timer = window.setTimeout(() => setMatch(botTurn(match)), 700)
+    return () => window.clearTimeout(timer)
+  }, [online, match])
+
+  const send = useCallback((action: Action) => {
+    if (online) { socket.current?.send(JSON.stringify({ t: 'action', action })); return }
+    try {
+      setMatch(apply(match!, 0, action))
+      setError('')
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Hamle yapılamadı.')
+    }
+  }, [online, match])
+
+  return {
+    view: online ? remote?.view ?? null : match && viewFor(match, 0),
+    names: remote?.names ?? ['Sen', 'Arda', 'Deniz', 'Emre'],
+    chat: remote?.chat ?? [],
+    error, status, send,
+    say: (text) => socket.current?.send(JSON.stringify({ t: 'chat', text })),
+    next: () => {
+      if (online) socket.current?.send(JSON.stringify({ t: 'next' }))
+      else { setMatch(createMatch(kind)); setError('') }
+    },
+  }
+}

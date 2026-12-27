@@ -3,14 +3,23 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#fff3d9" />
-<meta name="description" content="Arkadaşınla online tavla oyna. Üyelik yok, indirme yok: linki gönder, başla." />
-<title>Tavla · Arkadaşınla online oyna</title>
+<meta name="theme-color" content="#0b0820" />
+<meta name="description" content="Okey, 101 Okey ve Tavla tek adreste. Üyelik yok, indirme yok: arkadaşınla, rastgele rakiple ya da bilgisayara karşı oyna." />
+<title>Okey, 101 ve Tavla · Online oyna</title>
+<meta property="og:title" content="Okey, 101 ve Tavla · Online oyna" />
+<meta property="og:description" content="Üyelik yok, indirme yok. Linki gönder, masaya otur." />
+<meta property="og:image" content="/media/okey-masa.jpg" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/icon-192.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-title" content="Tavla" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e7b85a'/><circle cx='10' cy='10' r='3'/><circle cx='22' cy='22' r='3'/><circle cx='16' cy='16' r='3'/></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23ffb830'/><text x='16' y='23' font-size='18' text-anchor='middle' font-family='Arial' font-weight='900' fill='%230b0820'>U</text></svg>" />
+<script>
+  // Eski davet linkleri (ana sayfaya ?oda= veya ?masa= ile gelen) doğru oyuna gider.
+  (function () {
+    var q = new URLSearchParams(location.search)
+    if (q.get('oda')) location.replace('/tavla/' + location.search)
+    else if (q.get('masa')) location.replace('/okey/' + location.search)
+  })()
+</script>
 </head>
-<body><div id="root"></div><script type="module" src="/src/client/main.tsx"></script></body>
+<body><div id="root"></div><script type="module" src="/src/home/main.tsx"></script></body>
 </html>

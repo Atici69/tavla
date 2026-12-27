@@ -100,3 +100,6 @@ input{width:min(100%,280px);text-align:center}
 .quick{display:flex;gap:6px;overflow-x:auto}.quick button{flex:none}
 .chat form{display:flex;gap:6px}.chat form input{flex:1;width:auto;min-width:0;text-align:left;padding:8px 12px}
 @media(max-height:520px){.play{gap:2px}.play .scorebar div{padding:2px 8px}.play .status,.play .infobar{font-size:12px;min-height:0}.play>.board-wrap{flex-basis:220px}.play .middle{min-height:40px}.play .tray{min-height:28px}.play .die{width:32px;height:32px;padding:4px}.play .gold.big{font-size:14px;padding:7px 18px}}
+.topnav{position:relative;display:flex;justify-content:center;align-items:center}
+.topnav .back{position:absolute;left:0;top:4px;color:var(--accent);text-decoration:none;font-weight:700;font-size:14px;padding:4px 8px;border-radius:8px}
+.topnav .back:hover{background:rgba(0,0,0,.06)}

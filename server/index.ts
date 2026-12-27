@@ -4,15 +4,19 @@ import {
   type ClientMessage, type RoomData, type ServerMessage, type Stat,
 } from '../src/shared/room'
 import type { BackgammonPlayer } from '../src/shared/engine'
+import { okeyFetch, type OkeyEnv } from './okey'
+import { siteFetch, type SiteEnv } from './site'
 import { applyGame, blankProfile, leaderboardRows, type GameResult, type PlayerProfile } from '../src/shared/profile'
 
-interface Env {
+export { OkeyProfiles, OkeyTable } from './okey'
+export { SiteStore } from './site'
+
+interface Env extends OkeyEnv, SiteEnv {
   ROOMS: DurableObjectNamespace<Room>
   STATS: DurableObjectNamespace<Stats>
   PROFILES: DurableObjectNamespace<Profiles>
   LOBBY: DurableObjectNamespace<Lobby>
   ASSETS: Fetcher
-  ADMIN_KEY?: string
 }
 
 type Day = Record<Stat, number>
@@ -285,6 +289,10 @@ export class Room extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    // Eski alt alan adından gelenler tek siteye yönlendirilir.
+    if (url.hostname === 'okey.ultraentegre.site') return Response.redirect(`https://ultraentegre.site/okey/${url.search}`, 301)
+    const own = (await okeyFetch(request, env)) ?? (await siteFetch(request, env))
+    if (own) return own
     if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 8) return new Response('ADMIN_KEY ayarlanmamış', { status: 503 })
       const given = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''

@@ -1,0 +1,239 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, validMelds, type Slots } from '../shared/arrange'
+import { evaluateMeld101, isPair101 } from '../games/101/engine'
+import type { Tile } from '../games/okey/types'
+import type { Kind } from '../shared/match'
+import { useTable, type Online } from './useTable'
+import './table.css'
+
+const QUICK = ['Selam 👋', 'Bol şans 🍀', 'Güzel el 👏', 'Hadi oyna ⏳', 'Helal olsun 😄']
+
+function Face({ tile, okey, small }: { tile: Tile; okey: Tile; small?: boolean }) {
+  const real = !tile.isFakeJoker && tile.color === okey.color && tile.number === okey.number
+  return (
+    <span className={`tas ${tile.isFakeJoker ? 'sahte' : tile.color}${small ? ' kucuk' : ''}${real ? ' okey' : ''}`}>
+      <b>{tile.isFakeJoker ? '★' : tile.number}</b><i />
+    </span>
+  )
+}
+
+export default function Table({ kind, online, onExit }: { kind: Kind; online: Online | null; onExit: () => void }) {
+  const { view, names, chat, error, status, send, say, next } = useTable(kind, online)
+  const [cols, setCols] = useState(() => (window.innerWidth < 700 ? 13 : 16))
+  const [slots, setSlots] = useState<Slots>([])
+  const [selected, setSelected] = useState<string | null>(null)
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [autoLay, setAutoLay] = useState(true)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [seen, setSeen] = useState(0)
+  const [text, setText] = useState('')
+  const [muted, setMuted] = useState<number[]>([])
+  const press = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null)
+
+  useEffect(() => {
+    const onResize = () => setCols(window.innerWidth < 700 ? 13 : 16)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const handKey = view?.hand.map((t) => t.id).join() ?? ''
+  useEffect(() => {
+    if (view) setSlots((current) => syncSlots(current, view.hand, cols))
+    setSelected(null)
+  }, [handKey, cols])
+
+  const lastChat = chat[chat.length - 1]?.at ?? 0
+  useEffect(() => { if (chatOpen) setSeen(lastChat) }, [chatOpen, lastChat])
+
+  const myTurn = !!view && !view.finished && view.turn === view.seat
+  const is101 = view?.kind === '101'
+  const amOpen = !!view && view.opened[view.seat]
+
+  useEffect(() => {
+    if (!autoLay || !view?.canLay) return
+    const timer = window.setTimeout(() => send({ type: 'autoLay' }), 350)
+    return () => window.clearTimeout(timer)
+  }, [autoLay, view?.canLay, handKey])
+
+  if (!view) {
+    return <div className="masa masa-bos"><p>{status}</p><button onClick={onExit}>Lobiye dön</button></div>
+  }
+
+  const byId = new Map(view.hand.map((t) => [t.id, t]))
+  const groups = rackGroups(slots, view.hand, cols)
+  const melds = is101 ? validMelds(groups, view.okey) : []
+  const points = melds.reduce((sum, m) => sum + evaluateMeld101(m, view.okey, view.indicator).points, 0)
+  const pairs = is101 ? groups.filter((g) => g.length === 2 && isPair101(g, view.okey)) : []
+  const rel = (offset: number) => (view.seat + offset) % 4
+
+  const moveTo = (id: string, slot: number) => setSlots((current) => {
+    const from = current.indexOf(id)
+    if (from < 0 || from === slot) return current
+    const result = [...current]
+    if (result[slot] === null) { result[slot] = id; result[from] = null; return result }
+    // Dolu yuvaya bırakınca taşları en yakın boşluğa doğru kaydır.
+    result[from] = null
+    let free = slot
+    for (let d = 0; d < result.length; d += 1) {
+      if (result[slot + d] === null) { free = slot + d; break }
+      if (result[slot - d] === null) { free = slot - d; break }
+    }
+    const step = free > slot ? -1 : 1
+    for (let i = free; i !== slot; i += step) result[i] = result[i + step]
+    result[slot] = id
+    return result
+  })
+
+  const discard = (tileId: string) => {
+    if (!myTurn || !view.hasDrawn) return
+    send({ type: 'discard', tileId })
+  }
+
+  const drop = (id: string, target: string) => {
+    const [type, a, b] = target.split(':')
+    if (type === 'slot') moveTo(id, Number(a))
+    else if (type === 'discard') discard(id)
+    else if (type === 'meld' && myTurn) send({ type: 'lay', tileId: id, target: Number(a), meld: Number(b) })
+  }
+
+  const down = (event: ReactPointerEvent, id: string) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    press.current = { id, x: event.clientX, y: event.clientY, moved: false }
+  }
+  const move = (event: ReactPointerEvent) => {
+    const p = press.current
+    if (!p) return
+    if (!p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) < 8) return
+    p.moved = true
+    setDrag({ id: p.id, x: event.clientX, y: event.clientY })
+  }
+  const up = (event: ReactPointerEvent) => {
+    const p = press.current
+    press.current = null
+    setDrag(null)
+    if (!p) return
+    if (p.moved) {
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-drop]')?.dataset.drop
+      if (target) drop(p.id, target)
+    } else if (selected && selected !== p.id) { moveTo(selected, slots.indexOf(p.id)); setSelected(null) }
+    else setSelected(selected === p.id ? null : p.id)
+  }
+
+  const arrange = (pairMode: boolean) => {
+    const result = pairMode ? arrangePairs(view.hand, view.okey) : arrangeSeries(view.hand, view.okey, !is101, is101)
+    setSlots(layout(result.groups, result.rest, cols))
+    setSelected(null)
+  }
+
+  const hint = view.finished ? '' : !myTurn ? `${names[view.turn]} oynuyor…`
+    : !view.hasDrawn ? 'Ortadan taş çek ya da atılan taşı al.'
+      : view.mustUse ? 'Aldığın taşı kullan (aç / işle) ya da geri bırak.'
+        : 'Atacağın taşı sürükleyip sağdaki ATILAN alanına bırak.'
+
+  const Player = ({ seat, place }: { seat: number; place: string }) => (
+    <div className={`oyuncu ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
+      <b>{names[seat]}</b>
+      <small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>
+    </div>
+  )
+
+  const unread = chat.filter((line) => line.at > seen && line.seat !== view.seat).length
+
+  return (
+    <div className="masa">
+      <header>
+        <button onClick={onExit}>← Lobi</button>
+        <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small> · Masa {online.code}</small>}</strong>
+        {online ? <>
+          <button onClick={() => {
+            const link = `${location.origin}/okey/?oyun=${kind}&masa=${online.code}`
+            if (navigator.share) void navigator.share({ url: link }).catch(() => {})
+            else void navigator.clipboard?.writeText(link)
+          }}>Davet et</button>
+          <button onClick={() => setChatOpen(!chatOpen)}>💬{unread > 0 && <em>{unread}</em>}</button>
+        </> : <button onClick={next}>Yeni el</button>}
+      </header>
+
+      <main>
+        <Player seat={rel(2)} place="ust" />
+        <Player seat={rel(3)} place="sol" />
+        <Player seat={rel(1)} place="sag" />
+        <div className="orta">
+          {is101 && <div className="perler">
+            {view.melds.length + view.pairs.length === 0 && <p>Açılan perler burada görünür. Açmak için 101 puan veya 5 çift gerekir.</p>}
+            {view.melds.map((m) => (
+              <div className="per" key={`${m.seat}-${m.index}`} data-drop={`meld:${m.seat}:${m.index}`}
+                onClick={() => { if (selected && myTurn) send({ type: 'lay', tileId: selected, target: m.seat, meld: m.index }) }}>
+                {m.tiles.map((t) => <Face key={t.id} tile={t} okey={view.okey} small />)}
+              </div>
+            ))}
+            {view.pairs.map((p, i) => <div className="per cift" key={i}>{p.tiles.map((t) => <Face key={t.id} tile={t} okey={view.okey} small />)}</div>)}
+          </div>}
+          <div className="yigin">
+            <button onClick={() => send({ type: 'drawWall' })} disabled={!myTurn || view.hasDrawn}><span className="kapali">{view.wall}</span><small>ÇEK</small></button>
+            <div><Face tile={view.indicator} okey={view.okey} /><small>GÖSTERGE</small></div>
+            <button data-drop="discard" disabled={!myTurn || (!view.hasDrawn && !view.canTake)}
+              onClick={() => { if (view.hasDrawn) { if (selected) discard(selected) } else send({ type: 'drawDiscard' }) }}>
+              {view.discardTop ? <Face tile={view.discardTop} okey={view.okey} /> : <span className="yuva" />}
+              <small>{myTurn && view.hasDrawn ? 'BURAYA AT' : myTurn && view.canTake ? 'AL' : 'ATILAN'}</small>
+            </button>
+          </div>
+        </div>
+        {view.result && <div className="sonuc">
+          <h3>{view.result.winner === null ? 'Taşlar bitti' : view.result.winner === view.seat ? '🎉 Kazandın!' : `${names[view.result.winner]} kazandı`}</h3>
+          <ul>{view.result.scores.map((score, seat) => <li key={seat}><span>{names[seat]}</span><b>{score} ceza</b></li>)}</ul>
+          <button onClick={next}>Yeni el</button>
+        </div>}
+      </main>
+
+      <p className={`ipucu${error || status ? ' hata' : ''}`} role="status">{status || error || hint}</p>
+
+      <div className="araclar">
+        <button onClick={() => arrange(false)}>Seri diz</button>
+        <button onClick={() => arrange(true)}>Çift diz</button>
+        {is101 && !amOpen && <>
+          <button className="ana" disabled={!myTurn || !view.hasDrawn || points < 101} onClick={() => send({ type: 'open', melds: melds.map((m) => m.map((t) => t.id)) })}>Aç · {points}</button>
+          <button disabled={!myTurn || !view.hasDrawn || pairs.length < 5} onClick={() => send({ type: 'openPairs', pairs: pairs.map((p) => p.map((t) => t.id)) })}>Çift aç · {pairs.length}</button>
+        </>}
+        {is101 && amOpen && <label><input type="checkbox" checked={autoLay} onChange={(e) => setAutoLay(e.target.checked)} /> Otomatik işle</label>}
+        {is101 && amOpen && !autoLay && <button className="ana" disabled={!view.canLay} onClick={() => send({ type: 'autoLay' })}>İşle</button>}
+        {view.mustUse && <button onClick={() => send({ type: 'returnDiscard' })}>Geri bırak</button>}
+        {selected && myTurn && view.hasDrawn && <button className="ana" onClick={() => discard(selected)}>Taşı at</button>}
+      </div>
+
+      <div className="istaka" style={{ ['--cols' as string]: cols }}>
+        {slots.map((id, i) => {
+          const tile = id ? byId.get(id) : undefined
+          return (
+            <div key={i} className="yuva" data-drop={`slot:${i}`} onClick={() => { if (!tile && selected) { moveTo(selected, i); setSelected(null) } }}>
+              {tile && <div className={`tut${selected === id ? ' secili' : ''}${drag?.id === id ? ' suruklenen' : ''}`}
+                onPointerDown={(e) => down(e, tile.id)} onPointerMove={move} onPointerUp={up}
+                onPointerCancel={() => { press.current = null; setDrag(null) }}>
+                <Face tile={tile} okey={view.okey} />
+              </div>}
+            </div>
+          )
+        })}
+      </div>
+
+      {drag && byId.get(drag.id) && <div className="hayalet" style={{ left: drag.x, top: drag.y }}><Face tile={byId.get(drag.id)!} okey={view.okey} /></div>}
+
+      {online && chatOpen && <aside className="sohbet">
+        <div className="sohbet-bas"><b>Masa sohbeti</b><button onClick={() => setChatOpen(false)}>✕</button></div>
+        <ul>
+          {chat.filter((line) => !muted.includes(line.seat)).map((line) => (
+            <li key={`${line.at}-${line.seat}`} className={line.seat === view.seat ? 'ben' : ''}>
+              {line.seat !== view.seat && <button title="Sessize al" onClick={() => setMuted([...muted, line.seat])}>{line.name} 🔇</button>}
+              <span>{line.text}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="hazir">{QUICK.map((q) => <button key={q} onClick={() => say(q)}>{q}</button>)}</div>
+        <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) say(text); setText('') }}>
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Mesaj yaz…" />
+          <button>Gönder</button>
+        </form>
+      </aside>}
+    </div>
+  )
+}
