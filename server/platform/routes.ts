@@ -111,6 +111,14 @@ export async function platformFetch(request: Request, env: PlatformEnv): Promise
       throw error
     }
   } else if (SOCIAL_PATHS.some((p) => path.startsWith(p))) return json({ error: 'Önce oyuncu olarak gir.' }, 401)
+  // Tavla masasındaki rakibin ortak oyuncu kimliği (herkese açık Tavla kimliğinden). Sohbette engelleme ve şikâyet için.
+  const tavlaId = path === 'tavla-oyuncu' && request.method === 'GET' ? url.searchParams.get('id') ?? '' : null
+  if (tavlaId !== null) {
+    if (!/^[a-z2-9]{10}$/.test(tavlaId) || !env.PROFILES) return json({ error: 'Oyuncu bulunamadı.' }, 404)
+    const token = await (env.PROFILES.get(env.PROFILES.idFromName('oyuncular')) as TavlaProfiles).tokenOfPublicId(tavlaId)
+    if (!token) return json({ error: 'Oyuncu bulunamadı.' }, 404)
+    return json({ id: (await guestFor(db, '', token, 'Oyuncu')).id })
+  }
   const other = path.match(/^oyuncu\/(p_[0-9a-f]{20})$/)
   if (other && request.method === 'GET') {
     const view = await profileOf(db, other[1])

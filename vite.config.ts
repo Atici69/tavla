@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     exclude: ['**/node_modules/**', '**/dist/**'],
+    setupFiles: ['./test/setup-locale.ts'],
     // Sunucu sınıflarını Node'da test etmek için Cloudflare modülü yerine küçük bir taklit.
     alias: { 'cloudflare:workers': new URL('./test/cloudflare-workers-stub.ts', import.meta.url).pathname },
   },
