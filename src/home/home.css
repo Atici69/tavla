@@ -132,7 +132,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .pcard-avatars button.on{border-color:#ff2d95;background:#fff0f8}
 .pcard-actions{display:flex;gap:8px}
 .pcard-error{color:#b3261e;font-weight:700;margin:0}
-.pcard-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcard-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .pcard-stat{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;background:#faf6ff;font-size:13px}
 .pcard-stat b{font-size:14px}
 .pcard-badges{display:flex;flex-wrap:wrap;gap:6px}
@@ -162,3 +162,4 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .bell-item{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#faf6ff;font-size:14px}
 .bell-item.new{background:#fff0f8}
 .bell-item a{align-self:flex-start;text-decoration:none}
+.more-games{display:block;margin:14px auto 0;max-width:560px;text-align:center;padding:14px 18px;border-radius:999px;background:#fff;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #7b2cff22}

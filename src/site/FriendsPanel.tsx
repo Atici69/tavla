@@ -5,10 +5,11 @@ import {
   type FriendsData, type Note,
 } from './social'
 
-const PLACE: Record<string, string> = { merkez: 'Ana sayfada', okey: 'Okey oynuyor', '101': '101 oynuyor', tavla: 'Tavla oynuyor' }
+const GAME_NAMES: Record<string, string> = { okey: 'Okey', '101': '101', tavla: 'Tavla', domino: 'Domino', kizma: 'Kızma Birader', emlak: 'Emlak Ustası', satranc: 'Satranç', dama: 'Dama', dorttas: 'Dört Taş', reversi: 'Reversi' }
+const PLACE: Record<string, string> = { merkez: 'Ana sayfada', okey: 'Okey oynuyor', '101': '101 oynuyor', tavla: 'Tavla oynuyor', oyunlar: 'Oyun merkezinde' }
 
 /** Sayfa açıkken dakikada bir çevrimiçi sinyali gönderir. */
-export function usePresence(place: 'merkez' | 'okey' | '101' | 'tavla') {
+export function usePresence(place: 'merkez' | 'okey' | '101' | 'tavla' | 'oyunlar') {
   useEffect(() => {
     let stop = false
     const beat = () => { if (!stop && document.visibilityState === 'visible') ping(place) }
@@ -21,7 +22,7 @@ export function usePresence(place: 'merkez' | 'okey' | '101' | 'tavla') {
 function noteText(n: Note) {
   if (n.kind === 'arkadas-istegi') return `${n.data.name} seni arkadaş olarak eklemek istiyor.`
   if (n.kind === 'arkadas-kabul') return `${n.data.name} ile artık arkadaşsınız.`
-  return `${n.data.name} seni ${n.data.game === 'tavla' ? 'Tavla' : n.data.game === '101' ? '101' : 'Okey'} masasına çağırıyor.`
+  return `${n.data.name} seni ${GAME_NAMES[n.data.game] ?? 'bir oyun'} masasına çağırıyor.`
 }
 
 /** Bildirim merkezi: arkadaşlık istekleri, kabuller ve masa davetleri. */

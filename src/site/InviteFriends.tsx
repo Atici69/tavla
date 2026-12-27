@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { inviteToTable, loadFriends, type Friend } from './social'
 
-const PLACE: Record<string, string> = { merkez: 'ana sayfada', okey: 'okey masasında', '101': '101 masasında', tavla: 'tavla masasında' }
+const PLACE: Record<string, string> = { merkez: 'ana sayfada', okey: 'okey masasında', '101': '101 masasında', tavla: 'tavla masasında', oyunlar: 'oyun merkezinde' }
 
 /** Masadan arkadaş çağırma: arkadaş listesi açılır, seçilen arkadaşa bildirim gider. */
-export default function InviteFriends({ game, code }: { game: 'okey' | '101' | 'tavla'; code: string }) {
+export default function InviteFriends({ game, code }: { game: string; code: string }) {
   const [open, setOpen] = useState(false)
   const [friends, setFriends] = useState<Friend[] | null>(null)
   const [sent, setSent] = useState<Record<string, string>>({})

@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers'
 /** Bu süre içinde sinyal gelen oyuncu çevrimiçi sayılır (istemci 60 saniyede bir sinyal gönderir). */
 export const ONLINE_MS = 2.5 * 60_000
 export const PRESENCE_SHARDS = 8
-export const PLACES = ['merkez', 'okey', '101', 'tavla'] as const
+export const PLACES = ['merkez', 'okey', '101', 'tavla', 'oyunlar'] as const
 export type Place = (typeof PLACES)[number]
 
 /** Oyuncu kimliğini sabit bir parçaya dağıtır; tek nesne darboğaz olmasın diye 8 parça. */

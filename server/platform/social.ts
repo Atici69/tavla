@@ -1,4 +1,5 @@
 import { ensureSchema } from './db'
+import { gameIds } from '../../src/games/registry'
 
 /** Arkadaşlık, davet bağlantısı, bildirim merkezi, engelleme ve şikâyet. Hepsi platform oyuncu kimliğiyle çalışır. */
 export type FriendStatus = 'bekliyor' | 'arkadas'
@@ -120,7 +121,7 @@ export async function acceptInvite(db: D1Database, me: string, code: string, now
 /** Arkadaşı masaya çağırır: yalnızca arkadaşlara, geçerli oyun ve masa koduyla. */
 export async function inviteToTable(db: D1Database, me: string, to: string, game: string, code: string, now = Date.now()) {
   await ensureSchema(db)
-  if (!['okey', '101', 'tavla'].includes(game)) throw new SocialError('Bilinmeyen oyun.')
+  if (!['okey', '101', 'tavla', ...gameIds()].includes(game)) throw new SocialError('Bilinmeyen oyun.')
   if (!/^[A-Z0-9]{6}$/.test(code)) throw new SocialError('Masa kodu geçersiz.')
   if (!(await areFriends(db, me, to))) throw new SocialError('Yalnızca arkadaşlarını masaya çağırabilirsin.')
   if (await isBlocked(db, to, me)) throw new SocialError('Bu oyuncu davet alamıyor.')
