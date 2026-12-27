@@ -13,3 +13,8 @@
 .bahis button:disabled{opacity:.45;cursor:default}
 .bahis small{display:block;font-weight:500;color:#7b7298}
 .lobi-sayfa .bot{width:100%;background:linear-gradient(90deg,#ffb830,#ff7a00);color:#fff;border:0}
+.kurallar{margin-top:12px;display:grid;gap:8px}
+.secim{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.secim button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid #ddd5f3;border-radius:12px;background:#faf8ff;color:#3a2a63;padding:9px 10px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.secim button small{font-weight:500;font-size:11px;color:#7b7298}
+.secim button.secili{border-color:#ff2d95;background:#fff0f7}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Table from './table/Table'
 import Lobby from './table/Lobby'
 import type { Online } from './table/useTable'
+import type { TableRules } from './shared/match'
 import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
 import WeeklyBoard from '../site/WeeklyBoard'
@@ -24,7 +25,7 @@ function App() {
   const invite = () => {
     const code = query.get('masa') ?? ''
     const kind: GameKey = query.get('oyun') === '101' ? '101' : 'okey'
-    return /^[A-Z0-9]{6}$/.test(code) ? { kind, online: { code, stake: 100 } as Online | null } : null
+    return /^[A-Z0-9]{6}$/.test(code) ? { kind, online: { code, stake: 100 } as Online | null, rules: {} as TableRules } : null
   }
   const [table, setTable] = useState(invite)
 
@@ -35,7 +36,7 @@ function App() {
   }
   const choose = (key: GameKey) => { setGame(key); history.replaceState(null, '', `?oyun=${key}`) }
 
-  if (table) return <Table kind={table.kind} online={table.online} onExit={exitTable} />
+  if (table) return <Table kind={table.kind} online={table.online} rules={table.rules} onExit={exitTable} />
 
   return (
     <div className="okey-sayfa">
@@ -50,7 +51,7 @@ function App() {
           ))}
         </div>
         <Lobby key={game} kind={game} chips={api.profile?.chips ?? null} autoQuick={quick}
-          onPlay={(online) => { if (online) history.replaceState(null, '', `?oyun=${game}&masa=${online.code}`); setTable({ kind: game, online }) }} />
+          onPlay={(online, rules) => { if (online) history.replaceState(null, '', `?oyun=${game}&masa=${online.code}`); setTable({ kind: game, online, rules }) }} />
         <section className="blok"><h2>Ödüllerin</h2><RewardsPanel api={api} /></section>
         <section className="blok"><WeeklyBoard /></section>
       </main>

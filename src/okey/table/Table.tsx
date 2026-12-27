@@ -4,7 +4,7 @@ import { BUBBLE_MS, QUICK_EMOJI, QUICK_LINES, recentBySeat } from '../../site/ch
 import { arrangePairs, arrangeSeries, layout, rackGroups, syncSlots, placeAt, validMelds, type Slots } from '../shared/arrange'
 import { evaluateMeld101, isPair101 } from '../games/101/engine'
 import type { Tile } from '../games/okey/types'
-import type { Kind } from '../shared/match'
+import type { Kind, TableRules } from '../shared/match'
 import { useTable, type Online } from './useTable'
 import './table.css'
 
@@ -18,8 +18,9 @@ function Face({ tile, okey, small }: { tile: Tile; okey: Tile; small?: boolean }
   )
 }
 
-export default function Table({ kind, online, onExit }: { kind: Kind; online: Online | null; onExit: () => void }) {
-  const { view, names, chat, play, error, status, send, say, next } = useTable(kind, online)
+export default function Table({ kind, online, rules, onExit }: { kind: Kind; online: Online | null; rules?: TableRules; onExit: () => void }) {
+  const { view, names, chat, play, error, status, send, say, next } = useTable(kind, online, rules)
+  const [warn, setWarn] = useState<string | null>(null)
   const [cols, setCols] = useState(() => (window.innerWidth < 700 ? 13 : 16))
   const [slots, setSlots] = useState<Slots>([])
   const [selected, setSelected] = useState<string | null>(null)
@@ -65,6 +66,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
     })
     setSelected(drawn)
     setFresh(drawn)
+    setWarn(null)
     if (!drawn) return
     const timer = window.setTimeout(() => setFresh(null), 2500)
     return () => window.clearTimeout(timer)
@@ -100,6 +102,18 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   const groups = rackGroups(slots, view.hand, cols)
   const melds = is101 ? validMelds(groups, view.okey) : []
   const points = melds.reduce((sum, m) => sum + evaluateMeld101(m, view.okey, view.indicator).points, 0)
+  const r = view.rules
+  const assisted = !is101 || r?.assisted !== false
+  const needPoints = r?.needPoints ?? 101
+  const needPairs = r?.needPairs ?? 5
+  // Yardımlı 101: her geçerli perin puanı ilk taşının üstünde; masadaki perlere eklenebilecek taşlar vurgulanır.
+  const meldBadge = new Map<string, number>()
+  if (is101 && assisted) for (const m of melds) meldBadge.set(m[0].id, evaluateMeld101(m, view.okey, view.indicator).points)
+  const layable = new Set(is101 && assisted && amOpen
+    ? view.hand.filter((t) => view.melds.some((m) => evaluateMeld101([...m.tiles, t], view.okey, view.indicator).valid)).map((t) => t.id)
+    : [])
+  // Yardımsızda açılacak perleri oyuncu kendisi dizer: 3 ve daha uzun her blok gönderilir, sunucu denetler.
+  const openGroups = assisted ? melds : groups.filter((g) => g.length >= 3)
   const pairs = is101 ? groups.filter((g) => g.length === 2 && isPair101(g, view.okey)) : []
   const rel = (offset: number) => (view.seat + offset) % 4
 
@@ -107,6 +121,8 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
 
   const discard = (tileId: string) => {
     if (!myTurn || !view.hasDrawn) return
+    if (layable.has(tileId) && warn !== tileId) { setWarn(tileId); return }
+    setWarn(null)
     send({ type: 'discard', tileId })
   }
 
@@ -216,6 +232,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
         <button onClick={onExit}>← Lobi</button>
         <strong>{kind === '101' ? '101 OKEY' : 'OKEY'}{online && <small> · Masa {online.code}</small>}</strong>
         {online && <PlayTimer play={play} />}
+        {is101 && <span className="kural">{r?.folding ? 'Katlamalı' : 'Katlamasız'} · {assisted ? 'Yardımlı' : 'Yardımsız'}</span>}
         {online ? <>
           <button onClick={() => {
             const link = `${location.origin}/okey/?oyun=${kind}&masa=${online.code}`
@@ -227,6 +244,11 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
       </header>
 
       <main>
+        {is101 && assisted && !amOpen && <div className="sayac" aria-live="polite">
+          <small>ISTAKA</small><b className={points >= needPoints ? 'yeter' : ''}>{points}</b>
+          <small>Açmak için {needPoints}{r?.bestSeat != null ? ` · son açan ${names[r.bestSeat]} (${r.best})` : ''}</small>
+          <small>Çift {pairs.length}/{needPairs}</small>
+        </div>}
         {rakip(rel(2), "ust")}
         {rakip(rel(3), "sol")}
         {rakip(rel(1), "sag")}
@@ -236,7 +258,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
         {atik(view.seat, "k-alt-sag")}
         <div className="orta">
           {is101 && <div className="perler">
-            {view.melds.length + view.pairs.length === 0 && <p>Açılan perler burada görünür. Açmak için 101 puan veya 5 çift gerekir.</p>}
+            {view.melds.length + view.pairs.length === 0 && <p>Açılan perler burada görünür. Açmak için {needPoints} puan veya {needPairs} çift gerekir.</p>}
             {view.melds.map((m) => (
               <div className="per" key={`${m.seat}-${m.index}`} data-drop={`meld:${m.seat}:${m.index}`}
                 onClick={() => { if (selected && myTurn) send({ type: 'lay', tileId: selected, target: m.seat, meld: m.index }) }}>
@@ -258,14 +280,15 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
         </div>}
       </main>
 
-      <p className={`ipucu${error || status ? ' hata' : ''}`} role="status">{bubbles.get(view.seat) && <span className="balon benim">{bubbles.get(view.seat)}</span>}{status || error || hint}</p>
+      <p className={`ipucu${error || status || warn ? ' hata' : ''}`} role="status">{warn && !error && !status ? 'Bu taş masadaki bir pere işlenebilir. Yine de atmak için bir kez daha at. ' : ''}{bubbles.get(view.seat) && <span className="balon benim">{bubbles.get(view.seat)}</span>}{status || error || hint}</p>
 
       <div className="araclar">
         <button onClick={() => arrange(false)}>Seri diz</button>
         <button onClick={() => arrange(true)}>Çift diz</button>
         {is101 && !amOpen && <>
-          <button className="ana" disabled={!myTurn || !view.hasDrawn || points < 101} onClick={() => send({ type: 'open', melds: melds.map((m) => m.map((t) => t.id)) })}>Aç · {points}</button>
-          <button disabled={!myTurn || !view.hasDrawn || pairs.length < 5} onClick={() => send({ type: 'openPairs', pairs: pairs.map((p) => p.map((t) => t.id)) })}>Çift aç · {pairs.length}</button>
+          <button className={`ana ${assisted ? (points >= needPoints ? 'yesil' : 'kirmizi') : ''}`} disabled={!myTurn || !view.hasDrawn || (assisted && points < needPoints) || openGroups.length === 0}
+            onClick={() => send({ type: 'open', melds: openGroups.map((m) => m.map((t) => t.id)) })}>{assisted ? `Aç · ${points}/${needPoints}` : 'Aç'}</button>
+          <button disabled={!myTurn || !view.hasDrawn || (assisted && pairs.length < needPairs)} onClick={() => send({ type: 'openPairs', pairs: (assisted ? pairs : groups.filter((g) => g.length === 2)).map((p) => p.map((t) => t.id)) })}>{assisted ? `Çift aç · ${pairs.length}/${needPairs}` : 'Çift aç'}</button>
         </>}
         {is101 && amOpen && <label><input type="checkbox" checked={autoLay} onChange={(e) => setAutoLay(e.target.checked)} /> Otomatik işle</label>}
         {is101 && amOpen && !autoLay && <button className="ana" disabled={!view.canLay} onClick={() => send({ type: 'autoLay' })}>İşle</button>}
@@ -278,7 +301,8 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
           const tile = id ? byId.get(id) : undefined
           return (
             <div key={i} className="yuva" data-drop={`slot:${i}`} onClick={() => { if (!tile && selected) { moveTo(selected, i); setSelected(null) } }}>
-              {tile && <div className={`tut${selected === id ? ' secili' : ''}${drag?.id === id ? ' suruklenen' : ''}${fresh === id ? ' yeni' : ''}`}
+              {tile && <div className={`tut${selected === id ? ' secili' : ''}${drag?.id === id ? ' suruklenen' : ''}${fresh === id ? ' yeni' : ''}${layable.has(id!) ? ' islenir' : ''}`}
+                data-puan={meldBadge.get(id!)}
                 onPointerDown={(e) => down(e, tile.id)} onPointerMove={move} onPointerUp={up}
                 onPointerCancel={() => { press.current = null; setDrag(null) }}>
                 <Face tile={tile} okey={view.okey} />

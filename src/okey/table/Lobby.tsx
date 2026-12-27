@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Kind } from '../shared/match'
+import type { Kind, TableRules } from '../shared/match'
 import { STAKES } from '../shared/protocol'
 import { playerName, setPlayerName, tableCode } from './player'
 import type { Online } from './useTable'
@@ -10,7 +10,14 @@ import { quickPick, salonView } from '../../site/salons'
 type View = ReturnType<typeof salonView>
 
 /** Okey / 101 lobisi: hemen oyna, salonlar, özel masa ve bilgisayara karşı oyun. */
-export default function Lobby({ kind, chips, autoQuick, onPlay }: { kind: Kind; chips: number | null; autoQuick?: boolean; onPlay: (online: Online | null) => void }) {
+const readRule = (key: string, fallback: boolean) => { try { const v = localStorage.getItem(key); return v === null ? fallback : v === '1' } catch { return fallback } }
+const saveRule = (key: string, value: boolean) => { try { localStorage.setItem(key, value ? '1' : '0') } catch { /* gizli sekme */ } }
+
+export default function Lobby({ kind, chips, autoQuick, onPlay: play }: { kind: Kind; chips: number | null; autoQuick?: boolean; onPlay: (online: Online | null, rules: TableRules) => void }) {
+  const [folding, setFolding] = useState(() => readRule('101-katlamali', false))
+  const [assisted, setAssisted] = useState(() => readRule('101-yardimli', true))
+  const rules: TableRules = kind === '101' ? { folding, assisted } : {}
+  const onPlay = (online: Online | null) => play(online ? { ...online, rules } : null, rules)
   const [name, setName] = useState(playerName)
   const [finding, setFinding] = useState(false)
   const [problem, setProblem] = useState('')
@@ -44,6 +51,17 @@ export default function Lobby({ kind, chips, autoQuick, onPlay }: { kind: Kind; 
         <button className="hemen-dugme" disabled={finding || chips === null} onClick={() => void playNow()}>{finding ? 'Masa aranıyor…' : '▶ Hemen oyna'}</button>
       </div>
       {problem && <p className="lobi-uyari">{problem}</p>}
+      {kind === '101' && <div className="kurallar">
+        <div className="secim" role="group" aria-label="Katlama">
+          <button className={!folding ? 'secili' : ''} onClick={() => { setFolding(false); saveRule('101-katlamali', false) }}>Katlamasız<small>Herkes 101 ile açar</small></button>
+          <button className={folding ? 'secili' : ''} onClick={() => { setFolding(true); saveRule('101-katlamali', true) }}>Katlamalı<small>Sonraki, en yüksek açılıştan fazlasıyla açar</small></button>
+        </div>
+        <div className="secim" role="group" aria-label="Yardım">
+          <button className={assisted ? 'secili' : ''} onClick={() => { setAssisted(true); saveRule('101-yardimli', true) }}>Yardımlı<small>Istaka sayacı, per puanları, işlenebilir taş uyarısı</small></button>
+          <button className={!assisted ? 'secili' : ''} onClick={() => { setAssisted(false); saveRule('101-yardimli', false) }}>Yardımsız<small>Sayaç yok; hatalı açış 101 ceza</small></button>
+        </div>
+        <p className="odul-not">Kurallar senin açtığın masada geçerli. Dolu bir masaya oturursan o masanın kuralı geçerli olur.</p>
+      </div>}
       <h3>Salonlar</h3>
       <SalonBrowser game={kind} onSit={(code, salon) => onPlay({ code, stake: salon.stake })} />
       <div className="lobi-alt">

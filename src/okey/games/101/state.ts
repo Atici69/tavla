@@ -32,6 +32,30 @@ export interface GameState101 {
   roundResult: RoundResult101 | null
   discardDrawnTileId: string | null
   processedMeldTilesThisTurn: number
+  /** Katlamalı: sonraki açan, en yüksek açılıştan en az 1 fazla puanla (çiftte 1 çift fazla) açmalı. */
+  folding?: boolean
+  /** Bu eldeki en yüksek açılış. */
+  highest?: { points: number; pairs: number; playerId: string | null }
+  /** Yardımsız masada hatalı açış cezaları (el sonunda puana eklenir). */
+  penalties?: Record<string, number>
+}
+
+export interface Options101 { folding?: boolean }
+
+/** Bu eldeki açılış barajı: perle açmak için gereken puan ve çiftle açmak için gereken çift sayısı. */
+export function required101(state: GameState101): { points: number; pairs: number; by: string | null; best: number } {
+  const h = state.highest
+  if (!state.folding || !h) return { points: 101, pairs: 5, by: h?.playerId ?? null, best: h?.points ?? 0 }
+  return { points: Math.max(101, h.points + 1), pairs: Math.max(5, h.pairs ? h.pairs + 1 : 5), by: h.playerId, best: h.points }
+}
+
+const meldPoints = (melds: Tile[][], okey: Tile, indicator: Tile) => melds.reduce((sum, m) => sum + evaluateMeld101(m, okey, indicator).points, 0)
+
+/** Yardımsız masada hatalı açış: 101 ceza. */
+export function penalize101(state: GameState101, playerId: string, points = 101): GameState101 {
+  const next = copyState(state)
+  next.penalties = { ...(next.penalties ?? {}), [playerId]: (next.penalties?.[playerId] ?? 0) + points }
+  return next
 }
 
 function copyState(state: GameState101): GameState101 {
@@ -47,6 +71,8 @@ function copyState(state: GameState101): GameState101 {
     wall: [...state.wall],
     discard: [...state.discard],
     roundResult: state.roundResult ? { ...state.roundResult, scores: { ...state.roundResult.scores } } : null,
+    highest: state.highest ? { ...state.highest } : undefined,
+    penalties: state.penalties ? { ...state.penalties } : undefined,
   }
 }
 
@@ -70,10 +96,14 @@ export function calculateRound101Scores(
   ]))
 }
 
+const withPenalties = (scores: Record<string, number>, penalties?: Record<string, number>) =>
+  Object.fromEntries(Object.entries(scores).map(([id, score]) => [id, score + (penalties?.[id] ?? 0)]))
+
 export function createGameState101(
   playerIds: string[],
   firstPlayerId: string,
   random: () => number = Math.random,
+  options: Options101 = {},
 ): GameState101 {
   if (playerIds.length !== 4 || new Set(playerIds).size !== 4) {
     throw new Error('101 Okey masası dört farklı oyuncudan oluşmalıdır.')
@@ -106,6 +136,9 @@ export function createGameState101(
     roundResult: null,
     discardDrawnTileId: null,
     processedMeldTilesThisTurn: 0,
+    folding: Boolean(options.folding),
+    highest: { points: 0, pairs: 0, playerId: null },
+    penalties: {},
   }
 }
 
@@ -134,10 +167,10 @@ export function canUseDiscard101(state: GameState101, playerId: string, discarde
       owner.tableMelds.some((meld) => evaluateMeld101([...meld, discarded], state.okey, state.indicator).valid),
     )
   }
-  const opening = findBotOpening101([...player.tiles, discarded], state.okey, state.indicator, 101, discarded.id)
+  const opening = findBotOpening101([...player.tiles, discarded], state.okey, state.indicator, required101(state).points, discarded.id)
   if (opening) return true
   const pairs = findPairs101([...player.tiles, discarded], state.okey, discarded.id)
-  return Boolean(pairs && pairs.length >= 5)
+  return Boolean(pairs && pairs.length >= required101(state).pairs)
 }
 
 export function draw101FromDiscard(state: GameState101, playerId: string): GameState101 {
@@ -170,9 +203,14 @@ export function open101Melds(
     throw new Error('Aynı taş birden fazla per içinde kullanılamaz.')
   }
   if (flattened.length >= player.tiles.length) throw new Error('Açılıştan sonra atmak için elinde en az bir taş kalmalıdır.')
-  if (!canOpen101(melds, state.okey, state.indicator)) throw new Error('Perlerin toplamı 101 puana ulaşmıyor veya geçersiz per var.')
+  const need = required101(state)
+  if (!canOpen101(melds, state.okey, state.indicator, need.points)) {
+    throw new Error(need.points > 101 ? `Katlamalı masa: açmak için en az ${need.points} puan gerekir.` : 'Perlerin toplamı 101 puana ulaşmıyor veya geçersiz per var.')
+  }
 
   const next = copyState(state)
+  const total = meldPoints(melds, state.okey, state.indicator)
+  if (total > (next.highest?.points ?? 0)) next.highest = { points: total, pairs: next.highest?.pairs ?? 0, playerId }
   const nextPlayer = next.players[next.currentPlayerIndex]
   const usedIds = new Set(flattened.map((tile) => tile.id))
   nextPlayer.tiles = nextPlayer.tiles.filter((tile) => !usedIds.has(tile.id))
@@ -194,9 +232,11 @@ export function open101Double(
   const flattened = pairs.flat()
   if (flattened.some((tile) => !available.has(tile.id))) throw new Error('Açılacak çiftler oyuncunun elinde bulunmalıdır.')
   if (flattened.length >= player.tiles.length) throw new Error('Çift açılışından sonra atmak için elinde en az bir taş kalmalıdır.')
-  if (!canOpenDouble101(pairs, 5, state.okey)) throw new Error('Çift açılışı için en az beş geçerli çift gerekir.')
+  const needPairs = required101(state).pairs
+  if (!canOpenDouble101(pairs, needPairs, state.okey)) throw new Error(`Çift açılışı için en az ${needPairs} geçerli çift gerekir.`)
 
   const next = copyState(state)
+  if (pairs.length > (next.highest?.pairs ?? 0)) next.highest = { points: next.highest?.points ?? 0, pairs: pairs.length, playerId }
   const nextPlayer = next.players[next.currentPlayerIndex]
   const usedIds = new Set(flattened.map((tile) => tile.id))
   nextPlayer.tiles = nextPlayer.tiles.filter((tile) => !usedIds.has(tile.id))
@@ -259,13 +299,13 @@ export function discard101FromHand(
     next.roundResult = {
       winnerId: playerId,
       reason: 'finish',
-      scores: calculateRound101Scores(next.players, playerId, next.okey),
+      scores: withPenalties(calculateRound101Scores(next.players, playerId, next.okey), next.penalties),
     }
     return next
   }
   if (next.wall.length === 0) {
     next.finished = true
-    next.roundResult = { winnerId: null, reason: 'wall', scores: calculateRound101Scores(next.players, null, next.okey) }
+    next.roundResult = { winnerId: null, reason: 'wall', scores: withPenalties(calculateRound101Scores(next.players, null, next.okey), next.penalties) }
     return next
   }
   next.currentPlayerIndex = (next.currentPlayerIndex + 1) % next.playerIds.length

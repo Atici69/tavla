@@ -15,6 +15,8 @@ export type Match = (
 ) & {
   /** Atılan her taşı ilk atan koltuk. Masada her oyuncunun atığı kendi sağında gösterilir. */
   owners?: Record<string, number>
+  /** 101: yardımlı masa (varsayılan). Yardımsızda hatalı açış 101 ceza. */
+  assisted?: boolean
 }
 
 export type Action =
@@ -27,8 +29,11 @@ export type Action =
   | { type: 'lay'; tileId: string; target: number; meld: number }
   | { type: 'autoLay' }
 
-export function createMatch(kind: Kind): Match {
-  if (kind === '101') return { kind, game: S.createGameState101(SEATS, SEATS[0]) }
+/** 101 masa kuralları: katlamalı ve yardımlı (sayaç, ipuçları; yardımsızda hatalı açış 101 ceza). */
+export interface TableRules { folding?: boolean; assisted?: boolean }
+
+export function createMatch(kind: Kind, rules: TableRules = {}): Match {
+  if (kind === '101') return { kind, game: S.createGameState101(SEATS, SEATS[0], Math.random, { folding: rules.folding }), assisted: rules.assisted !== false }
   const round = createRound()
   const dealt = dealRound(round, SEATS, SEATS[0])
   return { kind, game: createGameState(dealt.hands, dealt.wall, SEATS[0]), indicator: round.indicator, okey: round.okey }
@@ -41,6 +46,11 @@ function track(before: Match, after: Match, actor: number): Match {
   const owners = { ...(before.owners ?? {}) }
   for (const tile of after.game.discard) if (owners[tile.id] === undefined) owners[tile.id] = actor
   return { ...after, owners }
+}
+
+/** Yardımsız masada hatalı açış: hamle reddedilir ama ceza işlenmiş maç döner. */
+export class PenaltyError extends Error {
+  constructor(message: string, readonly match: Match) { super(`Hatalı açış, 101 ceza: ${message}`) }
 }
 
 export function apply(m: Match, seat: number, a: Action): Match {
@@ -69,7 +79,14 @@ function applyRaw(m: Match, seat: number, a: Action): Match {
     case 'drawDiscard': return { ...m, game: S.draw101FromDiscard(g, id) }
     case 'returnDiscard': return { ...m, game: S.return101Discard(g, id) }
     case 'discard': return { ...m, game: S.discard101FromHand(g, id, a.tileId) }
-    case 'open': return { ...m, game: S.open101Melds(g, id, pick(a.melds)) }
+    case 'open': {
+      try {
+        return { ...m, game: S.open101Melds(g, id, pick(a.melds)) }
+      } catch (error) {
+        if (m.assisted === false) throw new PenaltyError(error instanceof Error ? error.message : 'Hatalı açış', { ...m, game: S.penalize101(g, id) })
+        throw error
+      }
+    }
     case 'openPairs': return { ...m, game: S.open101Double(g, id, pick(a.pairs)) }
     case 'autoLay': {
       let next = g
@@ -108,11 +125,12 @@ function bot101(state: S.GameState101, level: OkeyBotDifficulty): S.GameState101
 
   if (!me().opened) {
     const required = next.discardDrawnTileId ?? undefined
-    const opening = findBotOpening101(me().tiles, next.okey, next.indicator, 101, required)
+    const need = S.required101(next)
+    const opening = findBotOpening101(me().tiles, next.okey, next.indicator, need.points, required)
     if (opening && opening.melds.flat().length < me().tiles.length) next = S.open101Melds(next, id, opening.melds)
     else {
       const pairs = findPairs101(me().tiles, next.okey, required)
-      if (pairs && pairs.length >= 5) next = S.open101Double(next, id, pairs.slice(0, 5))
+      if (pairs && pairs.length >= need.pairs) next = S.open101Double(next, id, pairs.slice(0, need.pairs))
     }
   }
 
@@ -176,6 +194,8 @@ export interface View {
   mustUse: string | null
   canLay: boolean
   result: { winner: number | null; scores: number[] } | null
+  /** 101: açılış barajı ve masa kuralları. */
+  rules?: { folding: boolean; assisted: boolean; needPoints: number; needPairs: number; bestSeat: number | null; best: number }
 }
 
 /** Bir oyuncunun görmesine izin verilen bilgiler; rakip elleri asla gönderilmez. */
@@ -212,5 +232,9 @@ export function viewFor(m: Match, seat: number): View {
     mustUse: turnSeat(m) === seat ? g.discardDrawnTileId : null,
     canLay: turnSeat(m) === seat && g.hasDrawn && !g.finished && findLay(g.players[seat], g.players, g.okey, g.processedMeldTilesThisTurn) !== null,
     result: g.roundResult ? { winner: seatOf(g.roundResult.winnerId), scores: SEATS.map((id) => g.roundResult!.scores[id]) } : null,
+    rules: (() => {
+      const need = S.required101(g)
+      return { folding: Boolean(g.folding), assisted: m.assisted !== false, needPoints: need.points, needPairs: need.pairs, bestSeat: need.by ? seatOf(need.by) : null, best: need.best }
+    })(),
   }
 }

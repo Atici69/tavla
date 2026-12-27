@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apply, botTurn, createMatch, turnSeat, viewFor, type Action, type Kind, type Match, type View } from '../shared/match'
+import { apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type View } from '../shared/match'
 import type { ChatLine, PlayInfo, ServerMessage } from '../shared/protocol'
 import { playerName, playerToken } from './player'
 
-export interface Online { code: string; stake: number }
+export interface Online { code: string; stake: number; rules?: TableRules }
 export interface TableDriver {
   view: View | null
   names: string[]
@@ -16,8 +16,8 @@ export interface TableDriver {
   next: () => void
 }
 
-export function useTable(kind: Kind, online: Online | null): TableDriver {
-  const [match, setMatch] = useState<Match | null>(() => (online ? null : createMatch(kind)))
+export function useTable(kind: Kind, online: Online | null, rules: TableRules = {}): TableDriver {
+  const [match, setMatch] = useState<Match | null>(() => (online ? null : createMatch(kind, rules)))
   const [remote, setRemote] = useState<{ view: View; names: string[]; chat: ChatLine[]; play?: PlayInfo | null } | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState(online ? 'Masaya bağlanılıyor…' : '')
@@ -29,7 +29,7 @@ export function useTable(kind: Kind, online: Online | null): TableDriver {
     let retry = 0
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const query = new URLSearchParams({ token: playerToken(), name: playerName(), stake: String(online.stake) })
+      const query = new URLSearchParams({ token: playerToken(), name: playerName(), stake: String(online.stake), kat: online.rules?.folding ? '1' : '0', yardim: online.rules?.assisted === false ? '0' : '1' })
       const ws = new WebSocket(`${scheme}://${location.host}/ws/${kind}/${online.code}?${query}`)
       socket.current = ws
       ws.onopen = () => setStatus('')
@@ -62,6 +62,7 @@ export function useTable(kind: Kind, online: Online | null): TableDriver {
       setMatch(apply(match!, 0, action))
       setError('')
     } catch (problem) {
+      if (problem instanceof PenaltyError) setMatch(problem.match)
       setError(problem instanceof Error ? problem.message : 'Hamle yapılamadı.')
     }
   }, [online, match])
@@ -75,7 +76,7 @@ export function useTable(kind: Kind, online: Online | null): TableDriver {
     say: (text) => socket.current?.send(JSON.stringify({ t: 'chat', text })),
     next: () => {
       if (online) socket.current?.send(JSON.stringify({ t: 'next' }))
-      else { setMatch(createMatch(kind)); setError('') }
+      else { setMatch(createMatch(kind, rules)); setError('') }
     },
   }
 }

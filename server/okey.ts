@@ -1,4 +1,4 @@
-import { apply, botTurn, createMatch, turnSeat, viewFor, type Action, type Kind, type Match } from '../src/okey/shared/match'
+import { apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules } from '../src/okey/shared/match'
 import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
@@ -132,7 +132,7 @@ export class OkeyProfiles {
 }
 
 interface Seat { token: string; name: string; paid: boolean }
-interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string }
+interface Saved { kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules }
 const BOT_NAMES = ['Arda (bot)', 'Deniz (bot)', 'Emre (bot)', 'Ece (bot)']
 const BOT_DELAY = 900
 const TURN_LIMIT = 60_000
@@ -187,7 +187,8 @@ export class OkeyTable {
         const charge = await this.profile('/internal/charge', { token, name, stake })
         if (!charge.ok) return refuse('Bu masa için çipin yetmiyor. Günlük bonusunu al.')
         paid = true
-        this.saved ??= { kind, stake, match: createMatch(kind), seats: [null, null, null, null], chat: [], settled: false, deadline: 0 }
+        const rules: TableRules = { folding: url.searchParams.get('kat') === '1', assisted: url.searchParams.get('yardim') !== '0' }
+        this.saved ??= { kind, stake, match: createMatch(kind, rules), seats: [null, null, null, null], chat: [], settled: false, deadline: 0, rules }
       }
       this.saved.seats[seat] = { token, name, paid }
       this.saved.code ??= code
@@ -226,6 +227,7 @@ export class OkeyTable {
         await this.newHand()
       }
     } catch (error) {
+      if (error instanceof PenaltyError) { saved.match = error.match; await this.commit(false) }
       socket.send(JSON.stringify({ t: 'error', message: error instanceof Error ? error.message : 'Hamle yapılamadı.' }))
     }
   }
@@ -255,7 +257,7 @@ export class OkeyTable {
 
   private async newHand() {
     const saved = this.saved!
-    saved.match = createMatch(saved.kind)
+    saved.match = createMatch(saved.kind, saved.rules)
     saved.settled = false
     for (let seat = 0; seat < 4; seat += 1) {
       const player = saved.seats[seat]
