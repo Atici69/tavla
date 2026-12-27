@@ -8,6 +8,7 @@ import { usePresence, NotesBell } from '../../site/FriendsPanel'
 import { tableCode } from '../../okey/table/player'
 import SudokuView from '../../puzzles/client/SudokuView'
 import KelimeView from '../../puzzles/client/KelimeView'
+import { LeaguePanel, QuestsPanel, TournamentsPanel } from './Compete'
 import './games.css'
 
 const CLASSIC = [
@@ -129,6 +130,9 @@ export default function App() {
   const [game, setGame] = useState<GameId | null>(initial?.id ?? (isGameId(q.get('oyun') ?? '') ? q.get('oyun') as GameId : null))
   const [mode, setMode] = useState<Mode | null>(initial?.mode ?? null)
   const [puzzle, setPuzzle] = useState<Puzzle | null>(() => { const b = q.get('bulmaca'); return b === 'sudoku' || b === 'kelime' ? b : null })
+  type Section = 'oyunlar' | 'turnuva' | 'lig' | 'gorev'
+  const [section, setSection] = useState<Section>(() => { const b = q.get('bolum'); return b === 'turnuva' || b === 'lig' || b === 'gorev' ? b : 'oyunlar' })
+  const goSection = (next: Section) => { setSection(next); setGame(null); setPuzzle(null); history.replaceState(null, '', next === 'oyunlar' ? location.pathname : `?bolum=${next}`) }
   const openPuzzle = (id: Puzzle | null) => { setPuzzle(id); history.replaceState(null, '', id ? `?bulmaca=${id}` : location.pathname) }
 
   const choose = (id: GameId | null) => { setGame(id); setMode(null); history.replaceState(null, '', id ? `?oyun=${id}` : location.pathname) }
@@ -140,7 +144,20 @@ export default function App() {
   return (
     <div className="g-page">
       <SiteBar page="oyunlar" />
-      {puzzle === 'sudoku' ? <SudokuView back={() => openPuzzle(null)} />
+      {!game && !puzzle && (
+        <nav className="g-tabs g-hub" aria-label="Bölümler">
+          {([['oyunlar', '🎮 Oyunlar'], ['turnuva', '🏆 Turnuvalar'], ['lig', '🏅 Liderlik'], ['gorev', '🎯 Görevler']] as [Section, string][]).map(([id, label]) => (
+            <button key={id} className={`g-btn${section === id ? ' primary' : ''}`} aria-current={section === id} onClick={() => goSection(id)}>{label}</button>
+          ))}
+        </nav>
+      )}
+      {!game && !puzzle && section !== 'oyunlar' ? (
+        <main className="g-lobby">
+          {section === 'turnuva' && <TournamentsPanel initial={q.get('t')} />}
+          {section === 'lig' && <LeaguePanel />}
+          {section === 'gorev' && <QuestsPanel />}
+        </main>
+      ) : puzzle === 'sudoku' ? <SudokuView back={() => openPuzzle(null)} />
         : puzzle === 'kelime' ? <KelimeView back={() => openPuzzle(null)} />
           : game ? <GameLobby id={game} open={open} back={() => choose(null)} /> : <Hub choose={(id) => choose(id)} puzzle={openPuzzle} />}
       <NotesBell />

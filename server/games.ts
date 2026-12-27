@@ -3,6 +3,7 @@ import { GAMES, gameIds, isGameId, publicTables } from '../src/games/registry'
 import type { GameId, Level } from '../src/games/core/types'
 import { cleanChat } from '../src/site/chat'
 import { guestFor, recordMatch, redeemTicket } from './platform/players'
+import { markJoined, reportTournament, tournamentTable } from './platform/competition'
 
 /** Yeni oyunların ortak masası: sıra, süre, bot, yeniden bağlanma, izleyici, sohbet, maç kaydı. */
 export interface GamesEnv { GAME_TABLES: DurableObjectNamespace<GameTable>; GAME_DIRECTORY: DurableObjectNamespace<GameDirectory>; DB?: D1Database }
@@ -25,6 +26,11 @@ interface Saved {
   state: unknown | null
   chat: ChatLine[]; deadline: number; openedAt: number; hand: number; recorded: boolean; started: number
   chatAt: Record<number, number>
+  /** Turnuva maçı: yalnızca bu iki oyuncu oturur, bilgisayar eklenmez. */
+  tournament?: { tid: string; seats: [string, string] }
+  /** Elin hamle sayıları (oyun sonu özeti için). */
+  moves?: number[]
+  endedAt?: number
 }
 
 export async function gamesFetch(request: Request, env: GamesEnv): Promise<Response | null> {
@@ -97,21 +103,30 @@ export class GameTable extends DurableObject<GamesEnv> {
     const spectate = url.searchParams.get('izle') === '1'
     if (!this.saved) {
       if (spectate) return refuse('Bu masada henüz oyun yok.')
+      let tournament: Saved['tournament'] = undefined
+      if (this.env.DB) { try { tournament = (await tournamentTable(this.env.DB, game, code)) ?? undefined } catch (error) { console.error('turnuva', error) } }
       const info = GAMES[game].module
       const requested = Number(url.searchParams.get('oyuncu'))
       const players = info.players.includes(requested) ? requested : info.players[0]
       const level = (LEVELS as string[]).includes(url.searchParams.get('seviye') ?? '') ? url.searchParams.get('seviye') as Level : 'orta'
-      this.saved = { game, code, players, level, seats: Array(players).fill(null), state: null, chat: [], deadline: 0, openedAt: Date.now(), hand: 0, recorded: false, started: 0, chatAt: {} }
+      if (!this.saved) {
+        this.saved = tournament
+          ? { game, code, players: 2, level, seats: [null, null], state: null, chat: [], deadline: 0, openedAt: Date.now(), hand: 0, recorded: false, started: 0, chatAt: {}, tournament }
+          : { game, code, players, level, seats: Array(players).fill(null), state: null, chat: [], deadline: 0, openedAt: Date.now(), hand: 0, recorded: false, started: 0, chatAt: {} }
+      }
     }
     const saved = this.saved
     let seat = TOKEN.test(token) ? saved.seats.findIndex((s) => s?.token === token) : -1
     if (seat < 0 && !spectate && TOKEN.test(token)) {
-      seat = saved.seats.findIndex((s) => s === null)
-      if (seat >= 0) {
-        const name = cleanName(url.searchParams.get('name'))
-        let pid: string | undefined
-        if (this.env.DB) { try { pid = (await guestFor(this.env.DB, token, '', name)).id } catch { /* kimlik olmadan da oynanır */ } }
+      const name = cleanName(url.searchParams.get('name'))
+      let pid: string | undefined
+      if (this.env.DB) { try { pid = (await guestFor(this.env.DB, token, '', name)).id } catch { /* kimlik olmadan da oynanır */ } }
+      // Turnuva masasında her oyuncunun koltuğu bellidir; başkası yalnızca izler.
+      seat = saved.tournament ? saved.tournament.seats.indexOf(pid ?? '') : saved.seats.findIndex((s) => s === null)
+      if (saved.tournament && seat < 0) return refuse('Bu turnuva maçı başka oyunculara ait. İzleyici olarak girebilirsin.')
+      if (seat >= 0 && !saved.seats[seat]) {
         saved.seats[seat] = { token, name, pid }
+        if (saved.tournament && pid && this.env.DB) await markJoined(this.env.DB, code, pid).catch((error) => console.error('turnuva', error))
       }
     }
     if (seat < 0 && !spectate && !TOKEN.test(token)) return refuse('Oyuncu bilgisi alınamadı, sayfayı yenile.')
@@ -130,6 +145,14 @@ export class GameTable extends DurableObject<GamesEnv> {
     saved.hand += 1
     saved.recorded = false
     saved.started = Date.now()
+    saved.moves = Array(saved.players).fill(0)
+    saved.endedAt = 0
+  }
+
+  private count(seat: number) {
+    const saved = this.saved!
+    saved.moves = saved.moves ?? Array(saved.players).fill(0)
+    saved.moves[seat] = (saved.moves[seat] ?? 0) + 1
   }
 
   async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {
@@ -149,14 +172,15 @@ export class GameTable extends DurableObject<GamesEnv> {
         await this.commit(false)
       } else if (message.t === 'start') {
         // Boş koltuklar bilgisayarla doldurulup oyun başlatılır.
-        if (!saved.state) { this.start(); await this.commit() }
+        if (!saved.state && !saved.tournament) { this.start(); await this.commit() }
       } else if (message.t === 'rematch') {
-        if (saved.state && this.module().result(saved.state)) { this.start(); await this.commit() }
+        if (saved.state && this.module().result(saved.state) && !saved.tournament) { this.start(); await this.commit() }
       } else if (message.t === 'action') {
         if (!saved.state) throw new Error('Oyun başlamadı.')
         const game = this.module()
         rulePlayable(game.turn(saved.state) === seat, 'Sıra sende değil.')
         saved.state = game.apply(saved.state, seat, game.parse(message.action), secureRandom)
+        this.count(seat)
         await this.commit()
       }
     } catch (error) {
@@ -176,7 +200,7 @@ export class GameTable extends DurableObject<GamesEnv> {
     if (seat < 0) return
     const human = saved.seats[seat] !== null
     const level: Level = human ? 'orta' : saved.level
-    try { saved.state = game.apply(saved.state, seat, game.bot(saved.state, seat, level, secureRandom), secureRandom) } catch (error) { console.error('bot', error) }
+    try { saved.state = game.apply(saved.state, seat, game.bot(saved.state, seat, level, secureRandom), secureRandom); this.count(seat) } catch (error) { console.error('bot', error) }
     await this.commit()
   }
 
@@ -193,13 +217,19 @@ export class GameTable extends DurableObject<GamesEnv> {
     try {
       await recordMatch(this.env.DB, { id: `${saved.game}:${saved.code}:${saved.openedAt}:${saved.hand}`, game: saved.game, code: saved.code, seats, detail: { reason: result.reason, players: saved.players, bots: saved.seats.filter((s) => !s).length } })
     } catch (error) { console.error('maç kaydı', error) }
+    if (saved.tournament) {
+      // Beraberlikte turnuva maçı yeniden oynanır; kazanan bir sonraki tura geçer.
+      if (result.winners.length !== 1) { this.start(); return }
+      const winner = saved.seats[result.winners[0]]?.pid
+      if (winner) await reportTournament(this.env.DB, saved.code, winner).catch((error) => console.error('turnuva', error))
+    }
   }
 
   private async commit(reschedule = true) {
     const saved = this.saved
     if (!saved) return
     const game = this.module()
-    if (saved.state && game.result(saved.state)) await this.record()
+    if (saved.state && game.result(saved.state)) { if (!saved.endedAt) saved.endedAt = Date.now(); await this.record() }
     if (reschedule) {
       const seat = saved.state ? game.turn(saved.state) : -1
       if (seat < 0) { saved.deadline = 0; await this.ctx.storage.deleteAlarm() }
@@ -215,7 +245,8 @@ export class GameTable extends DurableObject<GamesEnv> {
     const pids = saved.seats.map((s) => s?.pid ?? null)
     const online = saved.seats.map((_, i) => this.connected(i))
     const spectators = this.ctx.getWebSockets('izle').length
-    const base = { t: 'state', game: saved.game, code: saved.code, players: saved.players, started: Boolean(saved.state), names, pids, online, chat: saved.chat, deadline: saved.deadline, spectators }
+    const base = { t: 'state', game: saved.game, code: saved.code, players: saved.players, started: Boolean(saved.state), names, pids, online, chat: saved.chat, deadline: saved.deadline, spectators,
+      summary: { moves: saved.moves ?? [], seconds: saved.started ? Math.round(((saved.endedAt || Date.now()) - saved.started) / 1000) : 0 }, tournament: saved.tournament?.tid ?? null }
     for (let seat = 0; seat < saved.players; seat += 1) {
       const sockets = this.ctx.getWebSockets(`s${seat}`)
       if (!sockets.length) continue

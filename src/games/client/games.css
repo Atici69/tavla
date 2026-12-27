@@ -172,3 +172,25 @@ button.dm-tile{cursor:pointer}
 .kb-key{flex:1;min-width:0;height:48px;border:0;border-radius:8px;background:#ece6fb;font-weight:800;font-size:15px;cursor:pointer;color:#2a1e4a}
 .kb-key.wide{flex:1.6}
 .g-sub{margin:24px 0 0;font-size:20px}
+.g-summary{display:flex;flex-direction:column;gap:4px;background:#f6f2ff;border-radius:14px;padding:10px 12px;margin:8px 0}
+/* Liderlik, görevler, turnuva */
+.g-tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0 4px;padding-bottom:4px}
+.g-tabs button{white-space:nowrap}
+.lg-list{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:4px}
+.lg-list li{display:grid;grid-template-columns:36px 1fr auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:#faf7ff}
+.lg-list li.ben{background:#ffe7c2}
+.lg-rank{font-weight:900;text-align:center}.lg-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-list{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
+.q-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#faf7ff}
+.q-list li>div{display:flex;flex-direction:column;gap:4px;flex:1}
+.q-list progress{width:100%;height:8px;accent-color:#7b2cff}
+.q-done{color:#1b5e2f;font-weight:800}
+.tr-players{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0}
+.tr-players li{background:#f1eaff;border-radius:999px;padding:6px 12px}
+.tr-bracket{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}
+.tr-round{display:flex;flex-direction:column;justify-content:space-around;gap:8px;min-width:170px}
+.tr-round h3{margin:0;font-size:14px;color:#6b5a8e}
+.tr-match{display:flex;flex-direction:column;background:#fff;border:1px solid #e3dbf7;border-radius:12px;padding:6px 8px;gap:2px}
+.tr-match span{font-weight:700}.tr-match .win{color:#1b5e2f}.tr-match .lose{color:#a59cbc;text-decoration:line-through}
+.tr-watch{font-size:13px;font-weight:800;color:#7b2cff}
+.small{font-size:13px}

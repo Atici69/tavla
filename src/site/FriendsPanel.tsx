@@ -22,6 +22,8 @@ export function usePresence(place: 'merkez' | 'okey' | '101' | 'tavla' | 'oyunla
 function noteText(n: Note) {
   if (n.kind === 'arkadas-istegi') return `${n.data.name} seni arkadaş olarak eklemek istiyor.`
   if (n.kind === 'arkadas-kabul') return `${n.data.name} ile artık arkadaşsınız.`
+  if (n.kind === 'turnuva-mac') return `${n.data.name} turnuvasında sıradaki maçın hazır. 15 dakika içinde masaya gel.`
+  if (n.kind === 'turnuva-bitti') return `${n.data.name} turnuvası bitti. Şampiyon: ${n.data.champion}.`
   return `${n.data.name} seni ${GAME_NAMES[n.data.game] ?? 'bir oyun'} masasına çağırıyor.`
 }
 
@@ -50,7 +52,8 @@ export function NotesBell() {
           {notes.list.slice(0, 20).map((n) => (
             <div key={n.id} className={`bell-item ${n.seen ? '' : 'new'}`}>
               <span>{noteText(n)}</span>
-              {n.kind === 'masa-daveti' && <a className="pcard-btn primary" href={tableLink(n.data.game, n.data.code)}>Masaya git</a>}
+              {(n.kind === 'masa-daveti' || n.kind === 'turnuva-mac') && <a className="pcard-btn primary" href={n.kind === 'turnuva-mac' ? `${tableLink(n.data.game, n.data.code)}&oyuncu=2` : tableLink(n.data.game, n.data.code)}>Masaya git</a>}
+              {n.kind === 'turnuva-bitti' && <a className="pcard-btn" href={`/oyunlar/?bolum=turnuva&t=${n.data.tid}`}>Tabloyu gör</a>}
               {n.kind === 'arkadas-istegi' && <a className="pcard-btn" href="#arkadaslar">Yanıtla</a>}
             </div>
           ))}

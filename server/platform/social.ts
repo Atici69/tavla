@@ -4,7 +4,7 @@ import { gameIds } from '../../src/games/registry'
 /** Arkadaşlık, davet bağlantısı, bildirim merkezi, engelleme ve şikâyet. Hepsi platform oyuncu kimliğiyle çalışır. */
 export type FriendStatus = 'bekliyor' | 'arkadas'
 export interface FriendRow { id: string; name: string; avatar: string; status: FriendStatus; incoming: boolean; at: number }
-export type NotificationKind = 'arkadas-istegi' | 'arkadas-kabul' | 'masa-daveti'
+export type NotificationKind = 'arkadas-istegi' | 'arkadas-kabul' | 'masa-daveti' | 'turnuva-mac' | 'turnuva-bitti'
 export interface NotificationRow { id: string; kind: NotificationKind; data: Record<string, string>; at: number; seen: boolean }
 export const REPORT_REASONS = ['kufur', 'taciz', 'hile', 'spam', 'diger'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatDate, t } from '../i18n'
 import type { MessageKey } from '../i18n/tr'
 import { AVATARS, joinPlatform, updateProfile, type PlatformProfile } from './platform'
+import { xpForLevel } from './competition'
 
 const GAME_KEYS = ['okey', '101', 'tavla'] as const
 const ALL_GAMES = ['okey', '101', 'tavla', 'domino', 'kizma', 'emlak', 'satranc', 'dama', 'dorttas', 'reversi', 'sudoku', 'kelime']
@@ -10,6 +11,7 @@ const gameName = (game: string) => ALL_GAMES.includes(game) ? t(`oyun.${game}` a
 /** Rozet kodu "okey-ilk-galibiyet" → "Klasik Okey · İlk galibiyet". */
 function badgeName(badge: string) {
   const [game, ...rest] = badge.split('-')
+  if (game === 'seviye') return t('rozet.seviye', { n: rest[0] })
   const key = `rozet.${rest.join('-')}` as MessageKey
   return `${gameName(game)} · ${t(key)}`
 }
@@ -49,6 +51,7 @@ export default function PlayerCard() {
         <div className="pcard-who">
           <b>{profile.name}</b>
           <small>{profile.signedIn ? t('profil.bagli') : t('profil.misafir')}</small>
+          {profile.level !== undefined && <small className="pcard-level">⭐ {t('profil.seviye', { n: profile.level })} · {t('profil.xp', { xp: profile.xp ?? 0, next: xpForLevel(profile.level + 1) })}</small>}
         </div>
         {!editing && <button className="pcard-btn" onClick={startEdit}>{t('profil.duzenle')}</button>}
       </div>

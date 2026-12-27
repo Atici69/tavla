@@ -63,7 +63,15 @@ export default function GameShell({ id, mode, onExit }: { id: GameId; mode: Mode
         </div>
       )}
 
-      {table && !table.started && (
+      {table && !table.started && table.tournament && (
+        <div className="g-wait">
+          <p>🏆 Turnuva maçı: rakibin bekleniyor.</p>
+          <p className="muted">Rakibin 15 dakika içinde gelmezse sen bir sonraki tura geçersin. Bu sayfayı açık tut.</p>
+          <a className="g-btn" href={`/oyunlar/?bolum=turnuva&t=${table.tournament}`}>Turnuva tablosu</a>
+        </div>
+      )}
+
+      {table && !table.started && !table.tournament && (
         <div className="g-wait">
           <p>Masa oyuncu bekliyor: {table.names.filter((_, i) => table.pids[i]).length} / {table.players}</p>
           <p className="muted">Bağlantıyı arkadaşına gönder ya da boş koltukları bilgisayarla doldurup hemen başla.</p>
@@ -81,7 +89,10 @@ export default function GameShell({ id, mode, onExit }: { id: GameId; mode: Mode
           <h3>{result.winners.length === 0 ? 'Berabere' : result.winners.includes(table.seat ?? -1) ? '🎉 Kazandın!' : `${result.winners.map((w) => table.names[w]).join(', ')} kazandı`}</h3>
           <p className="muted">{result.reason}</p>
           <ul>{table.names.map((n, i) => <li key={i}>{n}: {result.scores[i]}</li>)}</ul>
-          {(mode.kind === 'yerel' || !mode.spectate) && <button className="g-btn primary" onClick={rematch}>Yeniden oyna</button>}
+          {table.summary && <Summary summary={table.summary} names={table.names} seat={table.seat} />}
+          {table.tournament
+            ? <a className="g-btn primary" href={`/oyunlar/?bolum=turnuva&t=${table.tournament}`}>Turnuva tablosuna dön</a>
+            : (mode.kind === 'yerel' || !mode.spectate) && <button className="g-btn primary" onClick={rematch}>Yeniden oyna</button>}
           <button className="g-btn" onClick={onExit}>Lobiye dön</button>
         </div>
       )}
@@ -108,6 +119,23 @@ export default function GameShell({ id, mode, onExit }: { id: GameId; mode: Mode
           </>}
         </aside>
       )}
+    </div>
+  )
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/** Oyun sonu özeti: süre, toplam hamle, oyuncu başına hamle ve ortalama düşünme süresi. */
+function Summary({ summary, names, seat }: { summary: { moves: number[]; seconds: number }; names: string[]; seat: number | null }) {
+  const total = summary.moves.reduce((a, b) => a + (b ?? 0), 0)
+  if (!total) return null
+  const mine = seat !== null ? summary.moves[seat] ?? 0 : 0
+  return (
+    <div className="g-summary">
+      <b>Oyun özeti</b>
+      <span>Süre {clock(summary.seconds)} · {total} hamle</span>
+      {seat !== null && mine > 0 && <span>Senin hamlen: {mine} · hamle başına ortalama {Math.max(1, Math.round(summary.seconds / Math.max(1, total)))} sn</span>}
+      <small className="muted">{names.map((n, i) => `${n}: ${summary.moves[i] ?? 0}`).join(' · ')}</small>
     </div>
   )
 }

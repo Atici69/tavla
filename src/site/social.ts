@@ -1,7 +1,7 @@
 /** Arkadaşlık, bildirim, engelleme ve şikâyet için istemci istekleri (oturum çerezle gider). */
 export interface Friend { id: string; name: string; avatar: string; status: 'bekliyor' | 'arkadas'; incoming: boolean; place: string | null }
 export interface FriendsData { friends: Friend[]; invite: string; blocked: { id: string; name: string }[] }
-export interface Note { id: string; kind: 'arkadas-istegi' | 'arkadas-kabul' | 'masa-daveti'; data: Record<string, string>; at: number; seen: boolean }
+export interface Note { id: string; kind: 'arkadas-istegi' | 'arkadas-kabul' | 'masa-daveti' | 'turnuva-mac' | 'turnuva-bitti'; data: Record<string, string>; at: number; seen: boolean }
 export const REASONS: [string, string][] = [['kufur', 'Küfür'], ['taciz', 'Taciz'], ['hile', 'Hile'], ['spam', 'Spam'], ['diger', 'Diğer']]
 
 async function call<T>(path: string, body?: object): Promise<{ data?: T; error?: string }> {
