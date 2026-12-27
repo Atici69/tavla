@@ -82,3 +82,21 @@ input{width:min(100%,280px);text-align:center}
 .lb{width:100%;border-collapse:collapse;font-size:14px}
 .lb td,.lb th{padding:6px 8px;border-bottom:1px solid #f3dfb6;text-align:right}
 .lb td:first-child,.lb th:first-child,.lb td:nth-child(2),.lb th:nth-child(2){text-align:left}
+
+/* Oyun ekranı: telefon ve bilgisayarda kaydırmadan sığar. */
+.play{position:fixed;inset:0;height:100dvh;z-index:10;max-width:760px;margin:0 auto;gap:6px;overflow-y:auto;background:linear-gradient(180deg,#fff3d9,#ffe3b8);padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))}
+.play>*{flex:none}
+.play>.board-wrap{flex:1 0 260px;min-height:0;display:flex;flex-direction:column}
+.play .board{flex:1;min-height:0;display:flex;flex-direction:column}
+.play .half{flex:1;height:auto;min-height:0}
+.play .middle{min-height:52px}
+.play .row{gap:6px}
+.play .row .gold,.play .row .ghost,.play .row select{padding:7px 14px;font-size:14px}
+.badge{margin-left:6px;padding:0 6px;border-radius:99px;background:#c0392b;color:#fff;font-style:normal;font-size:12px}
+.chat{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;height:min(65dvh,480px);background:#fffdf8;border:1px solid #d9a55c;border-radius:18px 18px 0 0;padding:10px;box-shadow:0 -8px 30px #0004}
+.chat-head{display:flex;align-items:center;gap:8px}.chat-head b{flex:1}
+.chat .messages{flex:1;min-height:0;overflow-y:auto;align-content:flex-start}
+.chat .bubble{border-radius:12px;overflow-wrap:anywhere;max-width:100%}
+.quick{display:flex;gap:6px;overflow-x:auto}.quick button{flex:none}
+.chat form{display:flex;gap:6px}.chat form input{flex:1;width:auto;min-width:0;text-align:left;padding:8px 12px}
+@media(max-height:520px){.play{gap:2px}.play .scorebar div{padding:2px 8px}.play .status,.play .infobar{font-size:12px;min-height:0}.play>.board-wrap{flex-basis:220px}.play .middle{min-height:40px}.play .tray{min-height:28px}.play .die{width:32px;height:32px;padding:4px}.play .gold.big{font-size:14px;padding:7px 18px}}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { opponentOf, QUICK_CHAT, type ClientMessage, type RoomView, type ServerMessage } from '../shared/room'
+import { opponentOf, type ClientMessage, type RoomView, type ServerMessage } from '../shared/room'
 import AdSlot from './AdSlot'
 import Board from './Board'
+import Chat from './Chat'
 import Result from './Result'
 import { playerToken, save, socketUrl } from './storage'
 
@@ -130,7 +131,7 @@ export default function Online({ code, name, create, onExit }: { code: string; n
     : error || (current.winner ? 'Oyun bitti' : current.currentPlayer === you ? 'Sıra sende' : `${room.names[rival]} oynuyor…`)
 
   return (
-    <main className="stack-page">
+    <main className="stack-page play">
       <header className="scorebar">
         <div className={current.currentPlayer === you ? 'active' : ''}><i className={`checker ${you}`} /><b>{room.names[you]}</b><strong>{room.score[you]}</strong></div>
         <div className={current.currentPlayer === rival ? 'active' : ''}><strong>{room.score[rival]}</strong><b>{room.names[rival]}</b><i className={`checker ${rival}`} /></div>
@@ -184,29 +185,14 @@ export default function Online({ code, name, create, onExit }: { code: string; n
             {room.canUndo && <button className="ghost" onClick={() => send({ type: 'undo' })}>↶ Geri al</button>}
           </div>
           <div className="row">
+            <Chat messages={room.messages} you={you} rival={room.names[rival] ?? 'Rakip'} connected={connected} onSay={(text) => send({ type: 'say', text })} />
             <button className="ghost" onClick={() => { if (confirm('Pes etmek istediğine emin misin?')) send({ type: 'resign' }) }}>Pes et</button>
             <button className="ghost" onClick={onExit}>Masadan çık</button>
           </div>
         </>
       )}
 
-      <section className="chat" aria-label="Hızlı mesajlar">
-        <div className="row">
-          {QUICK_CHAT.map((text) => (
-            <button key={text} className="ghost chip" disabled={!connected} onClick={() => send({ type: 'say', text })}>{text}</button>
-          ))}
-        </div>
-        {room.messages.length > 0 && (
-          <div className="messages" aria-live="polite">
-            {room.messages.slice(-4).map((m) => (
-              <span key={m.id} className={`bubble ${m.seat === you ? 'mine' : ''}`}>
-                <b>{m.seat === you ? 'Sen' : room.names[m.seat]}</b> {m.text}
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
-      <AdSlot place="oyun" />
+      {current.winner && <AdSlot place="oyun" />}
     </main>
   )
 }

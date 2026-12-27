@@ -14,7 +14,7 @@ Davet linkiyle veya rastgele rakiplerle iki kişilik online tavla. Üyelik ve in
 - **Katlama küpü:** Sırası gelen oyuncu, zar atmadan önce katlar. Rakip kabul ederse küp ikiye katlanır ve onda kalır; reddederse katlayan küpün değeri kadar puan alır.
 - **Hamle geri alma:** Zar atıldıktan sonra yapılan hamleler için rakibe istek gidir. Rakip kabul ederse zar sonrası duruma dönülür. Turda bir kez kullanılır. Bilgisayara karşı oyunda geri alma sınırsız ve anındadır.
 - **Süre sınırı:** Her hamle için 60 saniye. Süre dolarak oynanmazsa sunucu o turu bilgisayar seviyesi "orta" ile oynar. Katlama yanıtı gelmezse katlama reddedilmiş sayılır.
-- **Hızlı mesaj:** Hazır emoji ve kısa cümleler (`QUICK_CHAT`). Serbest metin yoktur.
+- **Canlı sohbet:** Serbest metin (200 karakter, saniyede 1 mesaj), hazır mesajlar ve rakibi sessize alma.
 - **Karnen ve liderlik tablosu:** Tarayıcıdaki rastgele oyuncu anahtarına bağlı anonim profil. Galibiyet, mağlubiyet, el puanı ve Elo benzeri puan (1000'den başlar). İlk 20 oyuncu tabloda görünür. E-posta veya üyelik gerekmez.
 - **Sıra sende bildirimi:** Sekme arka plandayken sıra sana geldiğinde başlık değişir. Bildirim izni verirsen tarayıcı bildirimi de gelir.
 - **PWA:** `manifest.webmanifest` ve simgeler ile telefon ana ekranına eklenebilir.

@@ -217,11 +217,12 @@ describe('hamle geri alma', () => {
 })
 
 describe('hızlı mesaj', () => {
-  it('listede olan mesaj kabul edilir, serbest metin reddedilir', () => {
+  it('serbest metin kabul edilir; boş ve art arda mesaj reddedilir', () => {
     let room = act(full(), 'white', { type: 'say', text: '👏' }, Math.random)
     expect(room.messages).toHaveLength(1)
     expect(room.messages[0]).toMatchObject({ seat: 'white', text: '👏' })
-    expect(() => act(room, 'black', { type: 'say', text: 'küfür' }, Math.random)).toThrow('Geçersiz mesaj')
+    expect(() => act(room, 'black', { type: 'say', text: '   ' }, Math.random)).toThrow('Boş mesaj')
+    expect(() => act(room, 'white', { type: 'say', text: 'tekrar' }, Math.random)).toThrow('yavaş')
     room = act(room, 'black', { type: 'say', text: 'İyi oyun!' }, Math.random)
     expect(room.messages.map((m) => m.text)).toEqual(['👏', 'İyi oyun!'])
   })

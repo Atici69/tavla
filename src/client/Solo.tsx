@@ -47,7 +47,7 @@ export default function Solo({ onExit }: { onExit: () => void }) {
   }
 
   return (
-    <main className="stack-page">
+    <main className="stack-page play">
       <div className="row">
         <button className="ghost" onClick={onExit}>← Ana sayfa</button>
         <select value={level} onChange={(e) => setLevel(e.target.value as BackgammonDifficulty)} aria-label="Zorluk">
@@ -59,7 +59,7 @@ export default function Solo({ onExit }: { onExit: () => void }) {
       {state.winner && <Result state={state} won={state.winner === 'white'} resigned={false} onAgain={() => { setSnapshot(null); setState(createBackgammonState()) }} onExit={onExit} />}
       <Board state={state} you="white" canPlay onRoll={roll} onMove={move}
         onPass={() => { setSnapshot(null); setState(finishBackgammonTurn(state)) }} />
-      <AdSlot place="oyun" />
+      {state.winner && <AdSlot place="oyun" />}
     </main>
   )
 }
