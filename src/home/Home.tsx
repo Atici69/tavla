@@ -9,12 +9,12 @@ const GAMES = [
 ] as const
 
 /** Görsel yüklenemezse (henüz eklenmemişse) yerine ışıklı bir zemin gösterilir. */
-function Picture({ src, alt, className }: { src: string; alt: string; className?: string }) {
+function Picture({ src, alt, className, eager }: { src: string; alt: string; className?: string; eager?: boolean }) {
   const [broken, setBroken] = useState(!src)
   useEffect(() => setBroken(!src), [src])
   return broken
     ? <div className={`pic-fallback ${className ?? ''}`} role="img" aria-label={alt}><span>{alt}</span></div>
-    : <img className={className} src={src} alt={alt} loading="lazy" onError={() => setBroken(true)} />
+    : <img className={className} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} onError={() => setBroken(true)} />
 }
 
 function Hero({ content }: { content: SiteContent }) {
@@ -32,7 +32,7 @@ function Hero({ content }: { content: SiteContent }) {
     <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="slayt gösterisi">
       {banners.map((banner, i) => (
         <article key={i} className={`slide ${i === index ? 'on' : ''}`} aria-hidden={i !== index}>
-          <Picture className="slide-img" src={banner.image} alt={banner.title} />
+          <Picture className="slide-img" src={banner.image} alt={banner.title} eager />
           <div className="slide-shade" />
           <div className="slide-copy">
             <span className="live-dot">CANLI MASALAR</span>
