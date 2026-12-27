@@ -48,3 +48,25 @@ describe('platform API', () => {
     expect(cleanPlayerName('aptal adam')).toBeNull()
   })
 })
+
+describe('sosyal API', () => {
+  const join = async (env: { DB: D1Database }, okey: string) => {
+    const res = (await platformFetch(req('misafir', { method: 'POST', body: JSON.stringify({ okey }) }), env))!
+    return { cookie: res.headers.get('Set-Cookie')!.split(';')[0], me: await res.json<{ id: string }>() }
+  }
+  it('oturumsuz sosyal istek 401, oturumla arkadaş listesi ve davet kodu gelir', async () => {
+    const env = { DB: memoryD1() }
+    expect((await platformFetch(req('arkadaslar'), env))!.status).toBe(401)
+    const a = await join(env, OKEY)
+    const b = await join(env, 'aaaaaaaa-bbbb-cccc-dddd-000000000002')
+    const send = await platformFetch(req('arkadaslar/istek', { method: 'POST', cookie: a.cookie, body: JSON.stringify({ id: b.me.id }) }), env)
+    expect(await send!.json()).toEqual({ status: 'bekliyor' })
+    const list = await (await platformFetch(req('arkadaslar', { cookie: b.cookie }), env))!.json<{ friends: { id: string; incoming: boolean }[]; invite: string }>()
+    expect(list.friends[0]).toMatchObject({ id: a.me.id, incoming: true })
+    expect(list.invite).toMatch(/^[A-Z2-9]{8}$/)
+    const bad = await platformFetch(req('arkadaslar/istek', { method: 'POST', cookie: a.cookie, body: JSON.stringify({ id: 'yok' }) }), env)
+    expect(bad!.status).toBe(400)
+    const notes = await (await platformFetch(req('bildirimler', { cookie: b.cookie }), env))!.json<{ unseen: number }>()
+    expect(notes.unseen).toBe(1)
+  })
+})

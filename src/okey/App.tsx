@@ -8,6 +8,7 @@ import RewardsPanel from '../site/RewardsPanel'
 import WeeklyBoard from '../site/WeeklyBoard'
 import Snow from '../site/Snow'
 import { useProfile } from '../site/profile'
+import { usePresence } from '../site/FriendsPanel'
 import './page.css'
 
 type GameKey = 'okey' | '101'
@@ -22,6 +23,7 @@ function App() {
   const [game, setGame] = useState<GameKey>(query.get('oyun') === '101' ? '101' : 'okey')
   const [quick] = useState(() => query.get('hemen') === '1')
   const api = useProfile()
+  usePresence(query.get('oyun') === '101' ? '101' : 'okey')
   const invite = () => {
     const code = query.get('masa') ?? ''
     const kind: GameKey = query.get('oyun') === '101' ? '101' : 'okey'

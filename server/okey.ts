@@ -1,7 +1,7 @@
 import { addTotals, apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type Totals } from '../src/okey/shared/match'
 import { opId, payouts } from '../src/okey/shared/payouts'
 import { publicTop, updateTop, type TopRow } from '../src/site/leaderboard'
-import { recordMatch } from './platform/players'
+import { guestFor, recordMatch, redeemTicket } from './platform/players'
 import { STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
@@ -24,7 +24,19 @@ const OP_KEEP_MS = 7 * 86_400_000
 export async function okeyFetch(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url)
   const table = url.pathname.match(/^\/ws\/(okey|101)\/([A-Z0-9]{6})$/)
-  if (table) return env.OKEY_TABLES.get(env.OKEY_TABLES.idFromName(`${table[1]}:${table[2]}`)).fetch(request)
+  if (table) {
+    const stub = env.OKEY_TABLES.get(env.OKEY_TABLES.idFromName(`${table[1]}:${table[2]}`))
+    const ticket = url.searchParams.get('bilet')
+    if (ticket && env.DB) {
+      // Bilet oyuncunun anahtarına çevrilir; anahtar yalnızca Worker ile masa arasında kalır.
+      const player = await redeemTicket(env.DB, ticket)
+      const inner = new URL(request.url)
+      inner.searchParams.delete('bilet')
+      inner.searchParams.set('token', player?.okey_token ?? '')
+      return stub.fetch(new Request(inner, request))
+    }
+    return stub.fetch(request)
+  }
   if (url.pathname.startsWith('/api/okey/')) {
     const inner = new URL(request.url)
     inner.pathname = url.pathname.replace('/api/okey/', '/api/')
@@ -170,7 +182,7 @@ export class OkeyProfiles {
   }
 }
 
-interface Seat { token: string; name: string; paid: boolean }
+interface Seat { token: string; name: string; paid: boolean; /** Platform oyuncu kimliği (sohbette engelleme ve şikâyet için). */ pid?: string }
 interface Saved {
   kind: Kind; stake: number; match: Match; seats: (Seat | null)[]; chat: ChatLine[]; settled: boolean; deadline: number; code?: string; rules?: TableRules; totals?: Totals
   /** Kaçıncı el (işlem kimliği için). Eski kayıtlarda yok, 1 sayılır. */
@@ -247,6 +259,9 @@ export class OkeyTable {
       this.saved!.seats[seat]!.name = name
     }
 
+    if (this.env.DB && !this.saved!.seats[seat]!.pid) {
+      try { this.saved!.seats[seat]!.pid = (await guestFor(this.env.DB, token, '', name)).id } catch (error) { console.error('oyuncu kimliği', error) }
+    }
     for (const old of this.state.getWebSockets(String(seat))) old.close(1000, 'başka sekme')
     this.state.acceptWebSocket(pair[1], [String(seat)])
     this.saved!.activeAt = { ...this.saved!.activeAt, [seat]: Date.now() }
@@ -390,7 +405,7 @@ export class OkeyTable {
     }
     const names = saved.seats.map((s, i) => s?.name ?? BOT_NAMES[i])
     for (let seat = 0; seat < 4; seat += 1) {
-      const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, chat: saved.chat, stake: saved.stake, deadline: saved.deadline, play: this.plays.get(seat) ?? null, totals: saved.totals ?? null })
+      const data = JSON.stringify({ t: 'state', view: viewFor(saved.match, seat), names, pids: saved.seats.map((s) => s?.pid ?? null), chat: saved.chat, stake: saved.stake, deadline: saved.deadline, play: this.plays.get(seat) ?? null, totals: saved.totals ?? null })
       for (const socket of this.state.getWebSockets(String(seat))) {
         if (socket.readyState === WebSocket.OPEN) socket.send(data)
       }

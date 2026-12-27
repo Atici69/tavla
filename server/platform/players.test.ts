@@ -91,3 +91,17 @@ describe('maç geçmişi ve rozetler', () => {
     expect(badgesFor('101', 60, 12)).toEqual(['101-ilk-galibiyet', '101-10-galibiyet', '101-50-el'])
   })
 })
+
+describe('masa bileti', () => {
+  it('bilet bir kez ve 60 saniye içinde kullanılır', async () => {
+    const { issueTicket, redeemTicket } = await import('./players')
+    const db = memoryD1()
+    const p = await guestFor(db, OKEY, TAVLA)
+    const raw = await issueTicket(db, p.id, 1000)
+    expect((await redeemTicket(db, raw, 2000))?.okey_token).toBe(OKEY)
+    expect(await redeemTicket(db, raw, 2000)).toBeNull()
+    const late = await issueTicket(db, p.id, 1000)
+    expect(await redeemTicket(db, late, 1000 + 61_000)).toBeNull()
+    expect(await redeemTicket(db, 'yanlis', 2000)).toBeNull()
+  })
+})

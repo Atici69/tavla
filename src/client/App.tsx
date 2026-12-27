@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePresence } from '../site/FriendsPanel'
 import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
 import WeeklyBoard from '../site/WeeklyBoard'
@@ -39,6 +40,7 @@ function LiveLine({ live }: { live: Live | null }) {
 
 export default function App() {
   const api = useProfile()
+  usePresence('tavla')
   const settings = useSettings()
   const [name, setName] = useState(() => load('tavla-name'))
   const [invite, setInvite] = useState(codeFromUrl)

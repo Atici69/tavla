@@ -143,3 +143,22 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .pcard-recent small{color:#6b5a8e}
 .muted{color:#6b5a8e}.small{font-size:13px}
 @media (max-width:520px){.pcard-stats{grid-template-columns:1fr}.pcard-avatars{grid-template-columns:repeat(6,1fr)}}
+/* Arkadaşlar ve bildirimler */
+.friends-invite{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.friends-invite p{margin:0;flex:1;min-width:200px;font-weight:600;color:#3a2a63}
+.friends-msg{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#eefbf1;color:#1b5e2f;font-weight:700}
+.friends-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.friends-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#faf6ff}
+.friends-list li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friends-who{display:flex;flex-direction:column;flex:1;min-width:0}
+.friends-who small{color:#6b5a8e}
+.pcard-avatar.sm{width:36px;height:36px;font-size:18px;position:relative}
+.pcard-avatar.online::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+.friends-blocked{margin-top:12px}.friends-blocked summary{cursor:pointer;font-weight:700;color:#6b5a8e}
+.bell{position:fixed;right:16px;bottom:16px;z-index:20}
+.bell-btn{position:relative;width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 8px 24px #7b2cff40;font-size:22px;cursor:pointer}
+.bell-btn em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ff2d95;color:#fff;font-size:12px;font-style:normal;font-weight:800;display:grid;place-items:center}
+.bell-list{position:absolute;right:0;bottom:62px;width:min(340px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 16px 40px #7b2cff40;padding:10px;display:flex;flex-direction:column;gap:6px}
+.bell-item{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#faf6ff;font-size:14px}
+.bell-item.new{background:#fff0f8}
+.bell-item a{align-self:flex-start;text-decoration:none}
