@@ -18,3 +18,6 @@
 .secim button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid #ddd5f3;border-radius:12px;background:#faf8ff;color:#3a2a63;padding:9px 10px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
 .secim button small{font-weight:500;font-size:11px;color:#7b7298}
 .secim button.secili{border-color:#ff2d95;background:#fff0f7}
+.nasil{margin-top:12px;background:#faf8ff;border:1px solid #ddd5f3;border-radius:12px;padding:8px 12px}
+.nasil summary{cursor:pointer;font-weight:800;color:#3a2a63}
+.nasil ul{margin:8px 0 2px;padding-left:18px;display:grid;gap:4px;font-size:14px;color:#4a4166;line-height:1.45}

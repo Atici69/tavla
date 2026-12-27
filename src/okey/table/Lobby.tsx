@@ -67,6 +67,25 @@ export default function Lobby({ kind, chips, autoQuick, onPlay: play }: { kind: 
         </div>
         <p className="odul-not">Kurallar senin açtığın masada geçerli. Dolu bir masaya oturursan o masanın kuralı geçerli olur.</p>
       </div>}
+      <details className="nasil">
+        <summary>📖 {kind === '101' ? '101 Okey' : 'Okey'} nasıl oynanır?</summary>
+        {kind === '101' ? <ul>
+          <li>Herkese 21 taş dağıtılır, ilk oyuncu 22 taşla başlar ve bir taş atar.</li>
+          <li>Sıran gelince ortadan ÇEK ya da soldaki oyuncunun attığı taşı AL. Sonra bir taş at.</li>
+          <li>Seri (aynı renk, ardışık: 4-5-6) ve per (farklı renk, aynı sayı: 7-7-7) diz. Taşların sayıları toplanır.</li>
+          <li>El açmak için perlerin toplamı en az 101 olmalı ya da en az 5 çift gerekir. Katlamalı masada sonraki açan, en yüksek açılıştan fazlasıyla açar.</li>
+          <li>Açtıktan sonra elindeki taşları masadaki perlere işleyebilirsin. Elindeki son taşı atan eli bitirir.</li>
+          <li>El sonunda elinde kalan taşların toplamı ceza yazılır; hiç açmayan 202 ceza alır. Düşük puan iyidir.</li>
+          <li>Göstergenin bir üstü okeydir (★ yerine geçer), sahte okey göstergenin sayısını taşır.</li>
+        </ul> : <ul>
+          <li>Herkese 14 taş dağıtılır, ilk oyuncu 15 taşla başlar ve bir taş atar.</li>
+          <li>Sıran gelince ortadan ÇEK ya da soldaki oyuncunun attığı taşı AL. Sonra bir taş at.</li>
+          <li>Seri (aynı renk, ardışık: 4-5-6) ve per (farklı renk, aynı sayı: 7-7-7) diz.</li>
+          <li>14 taşın hepsi seri ve perlerden oluşunca 15. taşı atarak eli bitirirsin. 7 çiftle de bitirilebilir.</li>
+          <li>Göstergenin bir üstü okeydir ve her taşın yerine geçer. Okeyle bitirmek daha çok puan getirir.</li>
+          <li>"Seri diz" ve "Çift diz" düğmeleri ıstakanı senin için düzenler.</li>
+        </ul>}
+      </details>
       <h3>Salonlar</h3>
       <SalonBrowser game={kind} onSit={(code, salon) => onPlay({ code, stake: salon.stake })} />
       <div className="lobi-alt">

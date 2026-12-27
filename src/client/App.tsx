@@ -10,7 +10,6 @@ import Online from './Online'
 import Quick from './Quick'
 import Solo from './Solo'
 import SalonBrowser from '../site/SalonBrowser'
-import AccountButton from '../site/AccountButton'
 import { load, playerToken, roomCode, save } from './storage'
 
 const codeFromUrl = () => new URLSearchParams(location.search).get('oda')?.toUpperCase().match(/^[A-Z2-9]{6}$/)?.[0] ?? ''
@@ -78,7 +77,7 @@ export default function App() {
           <section className="panel center hero">
             <h1>{invite ? 'Arkadaşın seni masaya çağırdı' : <>Linki gönder,<br /><em>tavlayı aç.</em></>}</h1>
             <p>Üyelik yok, indirme yok.</p>
-            <div className="ad-satiri"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Adın" aria-label="Adın" /><AccountButton compact /></div>
+            <div className="ad-satiri"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Adın" aria-label="Adın" /></div>
             {invite
               ? <button className="gold big" onClick={() => play(invite, false)}>Masaya otur</button>
               : <>
