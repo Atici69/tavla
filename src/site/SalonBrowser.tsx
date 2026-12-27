@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { t, t as tr } from '../i18n'
+import { salonName, salonNote } from './salonText'
 import { salonsFor, salonView, type Salon, type SalonGame, type TableInfo } from './salons'
 import './salon.css'
 
@@ -29,27 +31,27 @@ export default function SalonBrowser({ game, onSit, dark }: { game: SalonGame; o
       <div className="salon-sekme" role="tablist">
         {views.map((v) => (
           <button key={v.salon.id} role="tab" aria-selected={v.salon.id === current.salon.id} className={v.salon.id === current.salon.id ? 'secili' : ''} onClick={() => setActive(v.salon.id)}>
-            <b>{v.salon.name}</b>
-            <small>{v.salon.stake ? `🪙 ${v.salon.stake}` : v.salon.note} · {v.players ? `${v.players} oyuncu` : 'masalar hazır'}</small>
+            <b>{salonName(v.salon)}</b>
+            <small>{v.salon.stake ? `🪙 ${v.salon.stake}` : salonNote(v.salon)} · {v.players ? t('sl.oyuncu', { n: v.players }) : t('sl.masalarHazir')}</small>
           </button>
         ))}
       </div>
-      {offline && <p className="salon-not">Salon bilgisi alınamadı, masalar boş görünebilir.</p>}
+      {offline && <p className="salon-not">{t('sl.alinamadi')}</p>}
       <div className="masa-izgara">
         {current.tables.map((t, i) => {
           const full = t.players.length >= t.seats
           return (
             <div key={t.code} className={`salon-masa${t.players.length ? ' dolu' : ''}`}>
-              <div className="masa-bas"><b>Masa {i + 1}</b><small>{t.players.length ? (t.playing ? 'Oyunda' : 'Bekliyor') : bots ? 'Hazır' : 'Rakip bekliyor'}</small></div>
+              <div className="masa-bas"><b>{tr('sl.masa', { n: i + 1 })}</b><small>{t.players.length ? (t.playing ? tr('sl.oyunda') : tr('sl.bekliyor')) : bots ? tr('sl.hazir') : tr('sl.rakipBekliyor')}</small></div>
               <ul className={`koltuklar k${t.seats}`}>
-                {Array.from({ length: t.seats }, (_, s) => <li key={s} className={t.players[s] ? 'oturan' : ''}>{t.players[s] ?? (bots ? '🤖 Bilgisayar' : 'Boş koltuk')}</li>)}
+                {Array.from({ length: t.seats }, (_, s) => <li key={s} className={t.players[s] ? 'oturan' : ''}>{t.players[s] ?? (bots ? tr('sl.bilgisayar') : tr('sl.bosKoltuk'))}</li>)}
               </ul>
-              <button disabled={full} onClick={() => onSit(t.code, current.salon)}>{full ? 'Dolu' : t.players.length ? 'Masaya otur' : bots ? 'Otur, başla' : 'Masayı aç'}</button>
+              <button disabled={full} onClick={() => onSit(t.code, current.salon)}>{full ? tr('sl.dolu') : t.players.length ? tr('sl.masayaOtur') : bots ? tr('sl.oturBasla') : tr('sl.masayiAc')}</button>
             </div>
           )
         })}
       </div>
-      {game !== 'tavla' && <p className="salon-not">Boş koltuklarda bilgisayar oynar; otur, el kaldığı yerden devam etsin.</p>}
+      {game !== 'tavla' && <p className="salon-not">{t('sl.botNot')}</p>}
     </div>
   )
 }
