@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../i18n'
 import './rewards.css'
 
 /** Okey, 101 ve tavla için ortak haftalık sıralama. */
@@ -11,10 +12,10 @@ export default function WeeklyBoard() {
   if (failed) return null
   return (
     <div className="haftalik">
-      <h3>🏆 Haftanın en iyileri</h3>
-      <p className="odul-not">Okey, 101 ve Tavla birlikte: oynanan el 1, kazanılan el 3 puan. Her pazartesi sıfırlanır.</p>
-      {!data ? <p className="odul-not">Yükleniyor…</p>
-        : data.top.length === 0 ? <p>Bu hafta henüz puan alan yok. Bir el oyna, listenin başına sen geç.</p>
+      <h3>{t('wb.baslik')}</h3>
+      <p className="odul-not">{t('wb.not')}</p>
+      {!data ? <p className="odul-not">{t('ui.yukleniyor')}</p>
+        : data.top.length === 0 ? <p>{t('wb.bos')}</p>
           : <ol>{data.top.map((row, i) => <li key={i}><span>{i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`} {row.name}</span><b>{row.points}</b></li>)}</ol>}
     </div>
   )

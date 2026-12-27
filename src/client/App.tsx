@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { t as tx } from '../i18n'
+import { salonName, salonNote } from '../site/salonText'
 import { usePresence } from '../site/FriendsPanel'
 import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
@@ -28,12 +30,12 @@ type Live = { players: number; tables: number; playing: number; waiting: number 
 type SalonRow = ReturnType<typeof salonView>
 
 function LiveLine({ live }: { live: Live | null }) {
-  if (!live) return <p className="canli"><span><span className="nokta" />Canlı bilgiler yükleniyor…</span></p>
+  if (!live) return <p className="canli"><span><span className="nokta" />{tx('th.canliYukleniyor')}</span></p>
   return (
     <p className="canli" aria-live="polite">
-      <span><span className="nokta" /><b>{live.players}</b> oyuncu masada</span>
-      <span><b>{live.playing}</b> oyun sürüyor</span>
-      <span><b>{live.waiting}</b> kişi rakip arıyor</span>
+      <span><span className="nokta" />{tx('th.masada', { n: live.players })}</span>
+      <span>{tx('th.suruyor', { n: live.playing })}</span>
+      <span>{tx('th.ariyor', { n: live.waiting })}</span>
     </p>
   )
 }
@@ -99,7 +101,7 @@ export default function App() {
       {screen.kind === 'salons' && (
         <main className="stack-page">
           <section className="panel">
-            <div className="bolum-basligi"><h2>Salonlar</h2><button className="ghost" onClick={home}>← Lobi</button></div>
+            <div className="bolum-basligi"><h2>{tx('th.salonlar')}</h2><button className="ghost" onClick={home}>{tx('ui.lobi')}</button></div>
             <SalonBrowser game="tavla" dark onSit={(code) => play(code, true)} />
           </section>
         </main>
@@ -113,32 +115,32 @@ export default function App() {
           <section className="panel lobi-ust">
             <Avatar name={name || 'Oyuncu'} src={avatar} />
             {name
-              ? <button className="oyuncu-ozet" onClick={() => setScreen({ kind: 'profile' })} aria-label="Profilini aç">
+              ? <button className="oyuncu-ozet" onClick={() => setScreen({ kind: 'profile' })} aria-label={tx('th.profiliAc')}>
                   <b>{name}</b>
-                  <small>{profile ? `${profile.rating} puan · ${profile.wins}G ${profile.losses}M` : 'Yeni oyuncu'}{level ? ` · Seviye ${level}` : ''}</small>
+                  <small>{profile ? tx('th.ozet', { r: profile.rating, w: profile.wins, l: profile.losses }) : tx('th.yeniOyuncu')}{level ? tx('th.seviye', { n: level }) : ''}</small>
                 </button>
               : <form className="ad-girisi" style={{ flex: 1 }} onSubmit={(e) => { e.preventDefault(); keepName() }}>
-                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Adını yaz" aria-label="Adın" />
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={tx('th.adiniYaz')} aria-label={tx('th.adin')} />
                 </form>}
-            <button className="ikon-dugme" onClick={() => setShowSettings(true)} aria-label="Ayarlar">⚙</button>
+            <button className="ikon-dugme" onClick={() => setShowSettings(true)} aria-label={tx('th.ayarlar')}>⚙</button>
           </section>
 
           {invite ? (
             <section className="panel hero davet-karti">
-              <h2>Arkadaşın seni masaya çağırdı</h2>
-              <p>Masa kodu {invite}. Otur, oyun hemen başlasın.</p>
-              <button className="gold hemen-oyna" onClick={() => play(invite, false)}>Masaya otur</button>
-              <button className="ghost" onClick={home}>Davet olmadan devam et</button>
+              <h2>{tx('th.davetBaslik')}</h2>
+              <p>{tx('th.davetMetin', { code: invite })}</p>
+              <button className="gold hemen-oyna" onClick={() => play(invite, false)}>{tx('th.masayaOtur')}</button>
+              <button className="ghost" onClick={home}>{tx('th.davetsiz')}</button>
             </section>
           ) : (
             <section className="panel hero">
               <button className="gold hemen-oyna" onClick={() => { keepName(); setScreen({ kind: 'quick' }) }}>
-                🎲 Hemen oyna<small>Rastgele bir rakiple masaya otur</small>
+                {tx('th.hemen')}<small>{tx('th.hemenAlt')}</small>
               </button>
               <div className="secenekler">
-                <button className="secenek" onClick={() => play(roomCode(), true)}><span aria-hidden>🤝</span>Arkadaşınla<small>Link gönder</small></button>
-                <button className="secenek" onClick={toSolo}><span aria-hidden>🤖</span>Bilgisayara karşı<small>3 zorluk</small></button>
-                <button className="secenek" onClick={() => { keepName(); setScreen({ kind: 'salons' }) }}><span aria-hidden>🏛️</span>Salonlar<small>Masa seç</small></button>
+                <button className="secenek" onClick={() => play(roomCode(), true)}><span aria-hidden>🤝</span>{tx('th.arkadas')}<small>{tx('th.linkGonder')}</small></button>
+                <button className="secenek" onClick={toSolo}><span aria-hidden>🤖</span>{tx('th.bilgisayar')}<small>{tx('th.zorluk')}</small></button>
+                <button className="secenek" onClick={() => { keepName(); setScreen({ kind: 'salons' }) }}><span aria-hidden>🏛️</span>{tx('th.salonlar')}<small>{tx('th.masaSec')}</small></button>
               </div>
               <LiveLine live={live} />
             </section>
@@ -146,14 +148,14 @@ export default function App() {
 
           {salons.length > 0 && (
             <section className="panel">
-              <div className="bolum-basligi"><h3>Açık salonlar</h3><button className="ghost" onClick={() => setScreen({ kind: 'salons' })}>Tümü</button></div>
+              <div className="bolum-basligi"><h3>{tx('th.acikSalonlar')}</h3><button className="ghost" onClick={() => setScreen({ kind: 'salons' })}>{tx('th.tumu')}</button></div>
               <div className="salon-ozet">
                 {salons.map((s) => {
                   const waiting = s.tables.find((t) => t.players.length === 1)
                   return (
                     <div key={s.salon.id} className="salon-satir">
-                      <div><b>{s.salon.name}</b><small>{s.salon.note} · {s.players ? `${s.players} oyuncu` : 'masalar boş'}{waiting ? ' · rakip bekleyen masa var' : ''}</small></div>
-                      <button className="ghost" onClick={() => play((waiting ?? s.tables.find((t) => t.players.length === 0) ?? s.tables[0]).code, true)}>{waiting ? 'Rakip ol' : 'Masa aç'}</button>
+                      <div><b>{salonName(s.salon)}</b><small>{salonNote(s.salon)} · {s.players ? tx('sl.oyuncu', { n: s.players }) : tx('sl.masalarBos')}{waiting ? tx('th.rakipBekleyen') : ''}</small></div>
+                      <button className="ghost" onClick={() => play((waiting ?? s.tables.find((t) => t.players.length === 0) ?? s.tables[0]).code, true)}>{waiting ? tx('th.rakipOl') : tx('th.masaAc')}</button>
                     </div>
                   )
                 })}
@@ -162,19 +164,19 @@ export default function App() {
           )}
 
           <section className="panel">
-            <div className="bolum-basligi"><h3>Günlük görevler ve ödüller</h3></div>
+            <div className="bolum-basligi"><h3>{tx('th.gorevler')}</h3></div>
             <RewardsPanel api={api} />
           </section>
 
           <section className="panel">
-            <div className="sekmeler" role="tablist" aria-label="Sıralama">
-              <button role="tab" aria-selected={board === 'haftalik'} onClick={() => setBoard('haftalik')}>Haftalık</button>
-              <button role="tab" aria-selected={board === 'puan'} onClick={() => setBoard('puan')}>Tavla puanı</button>
+            <div className="sekmeler" role="tablist" aria-label={tx('th.siralama')}>
+              <button role="tab" aria-selected={board === 'haftalik'} onClick={() => setBoard('haftalik')}>{tx('th.haftalik')}</button>
+              <button role="tab" aria-selected={board === 'puan'} onClick={() => setBoard('puan')}>{tx('th.tavlaPuani')}</button>
             </div>
-            {board === 'haftalik' ? <WeeklyBoard /> : top.length === 0 ? <p className="bos-durum">Henüz puanlı oyuncu yok. İlk online eli kazanan listeye girer.</p> : (
+            {board === 'haftalik' ? <WeeklyBoard /> : top.length === 0 ? <p className="bos-durum">{tx('th.puanliYok')}</p> : (
               <div className="table-panel">
                 <table className="lb">
-                  <thead><tr><th>#</th><th>Oyuncu</th><th>Puan</th><th>G</th><th>M</th></tr></thead>
+                  <thead><tr><th>#</th><th>{tx('ui.oyuncu')}</th><th>{tx('ui.puan')}</th><th>{tx('th.g')}</th><th>{tx('th.m')}</th></tr></thead>
                   <tbody>
                     {top.slice(0, 10).map((row, index) => (
                       <tr key={`${row.name}-${index}`}><td>{index + 1}</td><td>{row.name}</td><td>{row.rating}</td><td>{row.wins}</td><td>{row.losses}</td></tr>
@@ -186,12 +188,12 @@ export default function App() {
           </section>
 
           <div className="kucuk-linkler">
-            <button className="ghost" onClick={() => setScreen({ kind: 'learn' })}>🎓 Tavla öğren</button>
-            {name && <button className="ghost" onClick={() => setScreen({ kind: 'profile' })}>👤 Profilim{games ? ` (${games} oyun)` : ''}</button>}
-            {notify === 'default' && <button className="ghost" onClick={askNotify}>🔔 Sıra sende bildirimi</button>}
+            <button className="ghost" onClick={() => setScreen({ kind: 'learn' })}>{tx('th.ogren')}</button>
+            {name && <button className="ghost" onClick={() => setScreen({ kind: 'profile' })}>{tx('th.profilim', { n: games ? tx('th.oyunSayisi', { n: games }) : '' })}</button>}
+            {notify === 'default' && <button className="ghost" onClick={askNotify}>{tx('th.bildirim')}</button>}
           </div>
           <AdSlot place="lobi" />
-          <footer>Gerçek parayla bahis yoktur. Çipler yalnızca oyun içindir. · <a href="/gizlilik.html">Gizlilik</a></footer>
+          <footer>{tx('ui.altBilgi')} · <a href="/gizlilik.html">{tx('ui.gizlilik')}</a></footer>
         </main>
       )}
     </div>
