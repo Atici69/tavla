@@ -1,7 +1,10 @@
 import { DurableObject } from 'cloudflare:workers'
+import { createSession, linkProvider, playerFromSession } from './platform/players'
+import { SESSION_COOKIE, sessionCookie } from './platform/routes'
 
 export interface AccountEnv {
   ACCOUNTS: DurableObjectNamespace<AccountStore>
+  DB?: D1Database
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   FACEBOOK_APP_ID?: string
@@ -174,7 +177,17 @@ export async function accountFetch(request: Request, env: AccountEnv): Promise<R
     try {
       const profile = await profileFrom(provider, code, `${url.origin}/auth/${provider}/donus`, env)
       const session = await store(env).signIn(provider, profile.subject, profile.name.slice(0, 20), profile.avatar.slice(0, 500), { okey: pending.okey, tavla: pending.tavla })
-      return redirect(pending.back, [clear, cookie('oturum', session, 60 * 86_400)])
+      const extra: string[] = []
+      if (env.DB) {
+        // Ortak platform oyuncusu: Google/Facebook hesabı, çiplerin bağlı olduğu oyuncuya bağlanır.
+        try {
+          const account = await store(env).me(session)
+          const current = await playerFromSession(env.DB, jar[SESSION_COOKIE])
+          const player = await linkProvider(env.DB, provider, profile.subject, profile.name.slice(0, 16), '', current, account?.tokens ?? {})
+          extra.push(sessionCookie(await createSession(env.DB, player.id)))
+        } catch (error) { console.error('platform girişi', error) }
+      }
+      return redirect(pending.back, [clear, cookie('oturum', session, 60 * 86_400), ...extra])
     } catch (error) {
       console.error('giriş', error)
       return redirect('/?giris=hata', [clear])
@@ -183,11 +196,11 @@ export async function accountFetch(request: Request, env: AccountEnv): Promise<R
 
   if (path === '/auth/cikis' && request.method === 'POST') {
     if (jar.oturum) await store(env).signOut(jar.oturum)
-    return json({ ok: true }, 200, [cookie('oturum', '', 0)])
+    return json({ ok: true }, 200, [cookie('oturum', '', 0), sessionCookie('', 0)])
   }
   if (path === '/auth/hesap-sil' && request.method === 'POST') {
     const removed = jar.oturum ? await store(env).remove(jar.oturum) : false
-    return json({ ok: removed }, removed ? 200 : 401, [cookie('oturum', '', 0)])
+    return json({ ok: removed }, removed ? 200 : 401, [cookie('oturum', '', 0), sessionCookie('', 0)])
   }
   return null
 }

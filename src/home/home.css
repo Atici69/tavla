@@ -112,3 +112,34 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 @keyframes hemen-nabiz{50%{box-shadow:0 10px 40px #ff2d9599;transform:scale(1.01)}}
 .blok{margin-top:34px}
 .blok>h2{text-align:center;font-size:clamp(24px,4vw,32px);margin:0 0 16px;background:linear-gradient(90deg,#ff7a00,#ff2d95,#7b2cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Ortak profil kartı */
+.pcard{background:#fff;border-radius:20px;padding:18px;box-shadow:0 10px 30px #7b2cff1f}
+.pcard.muted{color:#6b5a8e;font-weight:600}
+.pcard h3{margin:18px 0 8px;font-size:15px;color:#3a2a63}
+.pcard-head{display:flex;align-items:center;gap:12px}
+.pcard-avatar{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;font-size:28px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ffb830,#ff2d95);flex:none}
+.pcard-who{display:flex;flex-direction:column;min-width:0;flex:1}
+.pcard-who b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard-who small{color:#6b5a8e;font-weight:600}
+.pcard-btn{border:0;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer;background:#f1eaff;color:#3a2a63;min-height:40px}
+.pcard-btn.primary{background:linear-gradient(135deg,#ff7a00,#ff2d95);color:#fff}
+.pcard-edit{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.pcard-edit label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.pcard-edit input{font:inherit;padding:10px 12px;border-radius:12px;border:2px solid #e6dcff;min-height:44px}
+.pcard-label{font-weight:700;font-size:14px}
+.pcard-avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.pcard-avatars button{font-size:22px;aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:#faf6ff;cursor:pointer;min-height:40px}
+.pcard-avatars button.on{border-color:#ff2d95;background:#fff0f8}
+.pcard-actions{display:flex;gap:8px}
+.pcard-error{color:#b3261e;font-weight:700;margin:0}
+.pcard-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcard-stat{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;background:#faf6ff;font-size:13px}
+.pcard-stat b{font-size:14px}
+.pcard-badges{display:flex;flex-wrap:wrap;gap:6px}
+.pcard-badge{padding:6px 10px;border-radius:999px;background:#fff6d6;font-weight:700;font-size:13px}
+.pcard-recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pcard-recent li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:#faf6ff;font-size:14px}
+.pcard-recent li.o-win b{color:#1b7f3b}.pcard-recent li.o-loss b{color:#b3261e}
+.pcard-recent small{color:#6b5a8e}
+.muted{color:#6b5a8e}.small{font-size:13px}
+@media (max-width:520px){.pcard-stats{grid-template-columns:1fr}.pcard-avatars{grid-template-columns:repeat(6,1fr)}}
