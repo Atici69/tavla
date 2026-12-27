@@ -65,6 +65,8 @@ Uçtan uca test (yerel Worker ve Durable Object'lerle):
 - **Önizleme:** `wrangler.onizleme.jsonc` canlıdan ayrı `tavla-site-onizleme` worker'ı ve `ultra-oyun-db-onizleme` veritabanı içindir.
 
 ## Güvenlik ve veri
+- **KVKK:** `GET /api/platform/ben/veriler` oyuncunun bütün kayıtlarını indirir; `POST /api/platform/ben/sil` (gövde `{"onay":"SIL"}`) ortak kaydı, maç geçmişini, sosyal kayıtları, Okey çip profilini ve Tavla profilini siler. Google/Facebook hesabı silinince bunlar da silinir. Ana sayfadaki profil kartında iki düğme olarak durur.
+- **Yayın ve geri dönüş:** `docs/GERI-DONUS.md`.
 - **Çip defteri:** Masalardan gelen her ücret ve ödeme tekil işlem kimliği taşır (`masa:el:koltuk:tür`). Aynı istek tekrar gelirse çip ikinci kez yazılmaz; yarıda kalan el sonu ödemesi 5 saniye sonra tamamlanır. İşlem kimlikleri 7 gün tutulur.
 - **Sıralama:** Çip sıralaması her istekte bütün profilleri taramaz, en iyi 50 oyuncu ayrı tutulur.
 - **Rastgelelik:** Okey ve 101 taşları sunucuda `crypto.getRandomValues` ile karılır.

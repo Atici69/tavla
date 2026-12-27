@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { badgesOf, favouriteMode, MODE_LABEL, type MatchRecord, type PlayerProfile } from '../shared/profile'
 import { loadMe } from '../site/account'
 import { readFriends, readSolo, removeFriend, type Friend } from './social'
+import { joinPlatform } from '../site/platform'
 import { playerToken, roomCode, save } from './storage'
 
 export type ProfileRow = Omit<PlayerProfile, 'token'>
@@ -26,9 +27,27 @@ function FriendRow({ friend, onRemove, onInvite }: { friend: Friend; onRemove: (
       <Avatar name={info?.name ?? friend.name} size="kucuk" />
       <div><b>{info?.name ?? friend.name}</b><small>{info ? `${info.rating} puan · ${info.wins}G ${info.losses}M` : 'Puan bilgisi yok'}</small></div>
       <button className="ghost chip" onClick={onInvite}>Davet et</button>
+      <ShareToAccount id={friend.id} />
       <button className="ikon-dugme" style={{ width: 36, height: 36, fontSize: 14 }} onClick={onRemove} aria-label={`${friend.name} arkadaş listesinden çıkar`}>✕</button>
     </li>
   )
+}
+
+/** Tarayıcıdaki arkadaşı ortak hesaba ekler: diğer oyunlarda da arkadaş görünür, bildirim gider. */
+function ShareToAccount({ id }: { id: string }) {
+  const [state, setState] = useState<'' | 'bekliyor' | 'tamam' | string>('')
+  const add = async () => {
+    setState('bekliyor')
+    try {
+      await joinPlatform()
+      const r = await fetch('/api/platform/arkadaslar/tavla', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+      const data = await r.json().catch(() => ({})) as { error?: string }
+      setState(r.ok ? 'tamam' : data.error ?? 'Eklenemedi')
+    } catch { setState('Bağlantı sorunu') }
+  }
+  if (state === 'tamam') return <small className="muted">İstek gitti</small>
+  if (state && state !== 'bekliyor') return <small className="muted" title={state}>⚠️</small>
+  return <button className="ghost chip" disabled={state === 'bekliyor'} onClick={() => void add()} title="Bütün oyunlarda arkadaş olun">Hesaba ekle</button>
 }
 
 interface Props {

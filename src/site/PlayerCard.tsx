@@ -29,6 +29,15 @@ export default function PlayerCard() {
   if (profile === undefined) return <div className="pcard muted">{t('profil.yukleniyor')}</div>
   if (profile === null) return <div className="pcard muted">{t('profil.hata')}</div>
 
+  const forget = async () => {
+    if (!window.confirm(t('profil.silOnay'))) return
+    const r = await fetch('/api/platform/ben/sil', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ onay: 'SIL' }) })
+    if (!r.ok) { setError((await r.json().catch(() => ({})) as { error?: string }).error ?? 'Silinemedi'); return }
+    // Tarayıcıdaki oyun anahtarları da silinir; sayfa yenilenince yeni, boş bir misafir oyuncu açılır.
+    for (const key of ['arena-token', 'tavla-token', 'tavla-name', 'arena-name']) { try { localStorage.removeItem(key) } catch { /* gizli sekme */ } }
+    window.alert(t('profil.silindi'))
+    location.href = '/'
+  }
   const startEdit = () => { setName(profile.name); setAvatar(profile.avatar); setError(''); setEditing(true) }
   const save = async () => {
     const change: { name?: string; avatar?: string } = {}
@@ -97,6 +106,11 @@ export default function PlayerCard() {
         </ul>
       </>}
       {!profile.signedIn && <p className="muted small">{t('profil.girisNotu')}</p>}
+      <div className="pcard-privacy">
+        <a className="pcard-btn" href="/api/platform/ben/veriler" download>{t('profil.indir')}</a>
+        <button className="pcard-btn" onClick={() => void forget()}>{t('profil.sil')}</button>
+        <a className="muted small" href="/gizlilik.html">Gizlilik</a>
+      </div>
     </div>
   )
 }

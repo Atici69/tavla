@@ -15,6 +15,7 @@ import { puzzlesFetch } from './puzzles'
 import { platformBackup } from './platform/players'
 import { closeReport, reportsFor } from './platform/social'
 import { MAX_GAP_MS, type PlayState } from '../src/site/playtime'
+import { tavlaMatch } from './platform/tavla'
 import type { PlayInfo } from '../src/okey/shared/protocol'
 import {
   applyGame, blankProfile, isPublicId, leaderboardRows, mergeLeaderboard, publicIdOf, publicProfile,
@@ -125,6 +126,23 @@ export class Profiles extends DurableObject<Env> {
     const token = await this.ctx.storage.get<string>(`i:${id}`)
     const profile = token ? await this.load(token) : null
     return profile ? publicProfile(profile) : null
+  }
+
+  /** KVKK: oyuncunun Tavla profili, herkese açık kimliği ve sıralama satırı silinir (eski tek parça kayıttaki satırı da). */
+  async forget(token: string): Promise<void> {
+    if (token.length < 16 || token.length > 80) return
+    const profile = await this.load(token)
+    const id = profile?.id ?? await publicIdOf(token)
+    const legacy = await this.legacy()
+    if (legacy[token]) { delete legacy[token]; await this.ctx.storage.put('profiles', legacy) }
+    await this.ctx.storage.delete([`p:${token}`, `i:${id}`])
+    await this.ctx.storage.put('top', (await this.board()).filter((p) => p.token !== token))
+  }
+
+  /** Sunucu içi: herkese açık kimliğin anahtarı (tarayıcıya hiç verilmez). Arkadaşı ortak hesaba taşımak için. */
+  async tokenOfPublicId(id: string): Promise<string | null> {
+    if (!isPublicId(id)) return null
+    return (await this.ctx.storage.get<string>(`i:${id}`)) ?? null
   }
 }
 
@@ -350,6 +368,11 @@ export class Room extends DurableObject<Env> {
     if (result) {
       const meta: GameMeta = { kind: outcomeKind(after) ?? 'single', mode: await this.mode(), at: Date.now() }
       await profilesOf(this.env).record(result, meta).catch((error) => console.error('profiles', error))
+      // Ortak maç geçmişi ve oyun istatistiği (platform); hata oyunu bozmaz.
+      if (this.env.DB) {
+        const code = (await this.ctx.storage.get<string>('code')) ?? ''
+        await tavlaMatch(this.env.DB, code, result, meta).catch((error) => console.error('platform tavla', error))
+      }
     }
     if (result && after.game?.winner) await this.rewardResult(after.game.winner, after)
   }

@@ -6,8 +6,11 @@ import {
 } from './social'
 import { claimQuest, createTournament, joinTournament, league, leaveTournament, levelInfo, listTournaments, questsOf, tournamentGames, viewTournament } from './competition'
 import type { Period } from '../../src/site/competition'
+import { exportPlayerData, forgetPlayer, type PrivacyEnv } from './privacy'
 
-export interface PlatformEnv extends PresenceEnv { DB?: D1Database }
+/** Tavla profilleri: herkese açık kimlikten anahtar bulmak için (yalnızca sunucu içinde). */
+interface TavlaProfiles { tokenOfPublicId(id: string): Promise<string | null> }
+export interface PlatformEnv extends PresenceEnv { DB?: D1Database; PROFILES?: PrivacyEnv['PROFILES'] }
 
 const PLAYER_ID = /^p_[0-9a-f]{20}$/
 
@@ -66,6 +69,20 @@ export async function platformFetch(request: Request, env: PlatformEnv): Promise
     }
     await updatePlayer(db, me.id, change)
     return json(await selfView(db, { ...me, ...change }))
+  }
+  // KVKK: kendi verilerini indirme ve her şeyi silme (misafir oyuncu da yapabilir).
+  if (path === 'ben/veriler' && request.method === 'GET') {
+    if (!me) return json({ error: 'Önce oyuncu olarak gir.' }, 401)
+    return new Response(JSON.stringify(await exportPlayerData(db, me), null, 2), {
+      headers: { 'Content-Type': 'application/json', 'Content-Disposition': 'attachment; filename="ultra-oyun-verilerim.json"', 'Cache-Control': 'no-store' },
+    })
+  }
+  if (path === 'ben/sil' && request.method === 'POST') {
+    if (!me) return json({ error: 'Önce oyuncu olarak gir.' }, 401)
+    if ((await body<{ onay: string }>(request)).onay !== 'SIL') return json({ error: 'Silmek için onay gerekli.' }, 400)
+    // Çalışan ortamda env bütün bağlantıları taşır (OKEY_PROFILES dahil); tip burada daraltılmış.
+    await forgetPlayer(env as PlatformEnv & PrivacyEnv, me)
+    return json({ ok: true }, 200, [sessionCookie('', 0)])
   }
   if (path === 'cikis' && request.method === 'POST') {
     if (raw) await endSession(db, raw)
@@ -126,6 +143,16 @@ async function socialRoutes(path: string, request: Request, db: D1Database, env:
     })
   }
   if (path === 'arkadaslar/istek' && post) return json({ status: await requestFriend(db, me.id, idOf((await body<{ id: string }>(request)).id)) })
+  if (path === 'arkadaslar/tavla' && post) {
+    // Tavla'daki tarayıcı arkadaş listesinden ortak arkadaşlığa: herkese açık Tavla kimliği → oyuncu.
+    const publicId = String((await body<{ id: string }>(request)).id ?? '')
+    if (!/^[a-z2-9]{10}$/.test(publicId) || !env.PROFILES) throw new SocialError('Oyuncu bulunamadı.')
+    const token = await (env.PROFILES.get(env.PROFILES.idFromName('oyuncular')) as TavlaProfiles).tokenOfPublicId(publicId)
+    if (!token) throw new SocialError('Bu oyuncu henüz bir el bitirmemiş; ortak listeye eklenemiyor.')
+    const other = await guestFor(db, '', token, 'Oyuncu')
+    if (other.id === me.id) throw new SocialError('Kendini ekleyemezsin.')
+    return json({ status: await requestFriend(db, me.id, other.id) })
+  }
   if (path === 'arkadaslar/kabul' && post) return json({ status: await acceptFriend(db, me.id, idOf((await body<{ id: string }>(request)).id)) })
   if (path === 'arkadaslar/sil' && post) { await removeFriend(db, me.id, idOf((await body<{ id: string }>(request)).id)); return json({ ok: true }) }
   if (path === 'davet' && post) return json(await acceptInvite(db, me.id, String((await body<{ code: string }>(request)).code ?? '').toUpperCase()))
