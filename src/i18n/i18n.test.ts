@@ -38,3 +38,15 @@ describe('dil altyapısı', () => {
     expect(formatNumber(12500)).toBe('12.500')
   })
 })
+
+describe('oyun kuralları', () => {
+  it('her oyunun kuralı İngilizce ve Arapça var, satır sayısı Türkçeyle aynı', async () => {
+    const { GAMES, gameIds } = await import('../games/registry')
+    const { helpTables } = await import('./help')
+    for (const id of gameIds()) {
+      for (const dict of [helpTables.en, helpTables.ar]) expect(dict[id]?.length, id).toBe(GAMES[id].info.help.length)
+    }
+    expect(helpTables.en.sudoku).toHaveLength(3)
+    expect(helpTables.ar.kelime).toHaveLength(3)
+  })
+})

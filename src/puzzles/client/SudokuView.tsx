@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
+import { locale, t as tx } from '../../i18n'
+import type { MessageKey } from '../../i18n/tr'
+import { helpFor } from '../../i18n/help'
+
+const SUDOKU_HELP = [
+  "Her satıra, sütuna ve kalın çizgili 3x3 kutuya 1'den 9'a kadar her rakam bir kez gelir.",
+  'Bir kareye dokun, sonra alttan rakamı seç. Kurala uymayan rakam kırmızı görünür.',
+  'Not modunda küçük aday rakamlar yazabilirsin. Günün bulmacasını her gün çözersen serin büyür.',
+]
 import { canPlace, generate, isSolved, type SudokuLevel } from '../sudoku'
 import { seeded } from '../../games/core/types'
 import { loadToday, sendSudoku, type Today } from './api'
@@ -15,28 +24,24 @@ export default function SudokuView({ back }: { back: () => void }) {
   const [error, setError] = useState('')
   useEffect(() => { loadToday().then(setToday).catch((e: Error) => setError(e.message)) }, [])
   const puzzle = useMemo(() => practice ? generate(seeded(seed), level).puzzle : today?.sudoku[level] ?? null, [practice, seed, level, today])
-  if (!puzzle) return <main className="g-lobby"><button className="g-btn" onClick={back}>‹ Bütün oyunlar</button><p className="muted">{error || 'Bulmaca yükleniyor…'}</p></main>
+  if (!puzzle) return <main className="g-lobby"><button className="g-btn" onClick={back}>{tx('pz.geri')}</button><p className="muted">{error || tx('pz.yukleniyor')}</p></main>
   const done = !practice && today?.streak?.done.includes(`sudoku:${today.day}:${level}`)
   return (
     <main className="g-lobby pz">
-      <button className="g-btn" onClick={back}>‹ Bütün oyunlar</button>
-      <h1>🔢 Sudoku</h1>
-      <p className="muted">{practice ? 'Alıştırma: istediğin kadar yeni bulmaca.' : `Günün bulmacası · ${today?.day ?? ''}`}{today?.streak ? ` · Seri: ${today.streak.sudoku} gün 🔥` : ''}</p>
+      <button className="g-btn" onClick={back}>{tx('pz.geri')}</button>
+      <h1>🔢 {tx('oyun.sudoku')}</h1>
+      <p className="muted">{practice ? tx('pz.alistirma') : tx('pz.gunun', { day: today?.day ?? '' })}{today?.streak ? tx('pz.seri', { n: today.streak.sudoku }) : ''}</p>
       <div className="g-row">
-        {LEVELS.map((l) => <button key={l.id} className={`g-btn${l.id === level ? ' primary' : ''}`} onClick={() => setLevel(l.id)}>{l.name}</button>)}
-        <button className="g-btn" onClick={() => { setPractice(!practice); setSeed(Date.now()) }}>{practice ? '📅 Günün bulmacası' : '🎲 Alıştırma'}</button>
+        {LEVELS.map((l) => <button key={l.id} className={`g-btn${l.id === level ? ' primary' : ''}`} onClick={() => setLevel(l.id)}>{tx(`lobi.${l.id}` as MessageKey)}</button>)}
+        <button className="g-btn" onClick={() => { setPractice(!practice); setSeed(Date.now()) }}>{practice ? tx('pz.gununBtn') : tx('pz.alistirmaBtn')}</button>
       </div>
-      {done && <p className="pz-ok">Bugünün {level} bulmacasını çözdün. Yarın yenisi gelecek.</p>}
+      {done && <p className="pz-ok">{tx('pz.bugunCozdun')}</p>}
       <Board key={`${practice}:${seed}:${level}:${today?.day}`} puzzle={puzzle} onSolved={async (answer, seconds) => {
-        if (practice || !today) return 'Tebrikler, çözdün!'
-        try { const r = await sendSudoku(level, answer, seconds); setToday({ ...today, streak: today.streak && { ...today.streak, sudoku: r.streak, done: [...today.streak.done, `sudoku:${today.day}:${level}`] } }); return `Tebrikler! Seri: ${r.streak} gün 🔥` }
+        if (practice || !today) return tx('pz.cozdun')
+        try { const r = await sendSudoku(level, answer, seconds); setToday({ ...today, streak: today.streak && { ...today.streak, sudoku: r.streak, done: [...today.streak.done, `sudoku:${today.day}:${level}`] } }); return `${tx('pz.cozdun')}${tx('pz.seri', { n: r.streak })}` }
         catch (e) { return `Çözdün, ama kaydedemedim: ${(e as Error).message}` }
       }} />
-      <section className="g-panel"><h2>Nasıl oynanır?</h2><ol className="g-help">
-        <li>Her satıra, sütuna ve kalın çizgili 3x3 kutuya 1'den 9'a kadar her rakam bir kez gelir.</li>
-        <li>Bir kareye dokun, sonra alttan rakamı seç. Kurala uymayan rakam kırmızı görünür.</li>
-        <li>Not modunda küçük aday rakamlar yazabilirsin. Günün bulmacasını her gün çözersen serin büyür.</li>
-      </ol></section>
+      <section className="g-panel"><h2>{tx('lobi.nasil')}</h2><ol className="g-help">{helpFor('sudoku', locale(), SUDOKU_HELP).map((line, i) => <li key={i}>{line}</li>)}</ol></section>
     </main>
   )
 }
@@ -65,7 +70,7 @@ function Board({ puzzle, onSolved }: { puzzle: number[]; onSolved: (answer: numb
   })
   return (
     <section className="pz-wrap">
-      <div className="pz-bar"><span>⏱ {clock(seconds)}</span><button className={`g-btn${noteMode ? ' primary' : ''}`} onClick={() => setNoteMode(!noteMode)}>✏️ Not</button></div>
+      <div className="pz-bar"><span>⏱ {clock(seconds)}</span><button className={`g-btn${noteMode ? ' primary' : ''}`} onClick={() => setNoteMode(!noteMode)}>{tx('pz.not')}</button></div>
       <div className="sd-grid" role="grid" aria-label="Sudoku tahtası">
         {grid.map((v, i) => {
           const wrong = v !== 0 && !puzzle[i] && !canPlace(grid.map((x, j) => (j === i ? 0 : x)), i, v)
@@ -80,7 +85,7 @@ function Board({ puzzle, onSolved }: { puzzle: number[]; onSolved: (answer: numb
         })}
       </div>
       <div className="sd-pad">{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <button key={n} className="g-btn" onClick={() => put(n)}>{n}</button>)}<button className="g-btn" onClick={() => put(0)} aria-label="Sil">⌫</button></div>
-      {solved && <p className="pz-ok">{message || 'Tebrikler, çözdün!'} Süre: {clock(seconds)}</p>}
+      {solved && <p className="pz-ok">{message || tx('pz.cozdun')} {tx('pz.sure', { t: clock(seconds) })}</p>}
     </section>
   )
 }

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { joinPlatform } from '../../site/platform'
-import { roundName, roundsOf, TOURNAMENT_SIZES, type Period } from '../../site/competition'
-import { GAMES, isGameId } from '../registry'
+import { roundsOf, TOURNAMENT_SIZES, type Period } from '../../site/competition'
+import { GAMES } from '../registry'
 import { t } from '../../i18n'
+const tk = (key: string, vars?: Record<string, string | number>) => t(key as MessageKey, vars)
 import type { MessageKey } from '../../i18n/tr'
 
 const ALL = ['okey', '101', 'tavla', 'domino', 'kizma', 'emlak', 'satranc', 'dama', 'dorttas', 'reversi', 'sudoku', 'kelime']
 const gameName = (g: string) => (ALL.includes(g) ? t(`oyun.${g}` as MessageKey) : g)
-const PERIODS: { id: Period; name: string }[] = [{ id: 'gun', name: 'Bugün' }, { id: 'hafta', name: 'Bu hafta' }, { id: 'ay', name: 'Bu ay' }]
+const PERIODS: Period[] = ['gun', 'hafta', 'ay']
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(`/api/platform/${path}`, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -30,24 +31,24 @@ export function LeaguePanel() {
   }, [game, period])
   return (
     <section className="g-panel">
-      <h2>🏅 Liderlik tablosu</h2>
-      <p className="muted small">Galibiyet 3, beraberlik 1 puan. Günlük, haftalık ve aylık lig ayrı ayrı sıralanır.</p>
+      <h2>{tk('lig.baslik')}</h2>
+      <p className="muted small">{tk('lig.not')}</p>
       <div className="g-row">
-        <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Oyun"><option value="hepsi">Bütün oyunlar</option>{ALL.map((g) => <option key={g} value={g}>{gameName(g)}</option>)}</select>
-        {PERIODS.map((p) => <button key={p.id} className={`g-btn${period === p.id ? ' primary' : ''}`} onClick={() => setPeriod(p.id)}>{p.name}</button>)}
+        <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Oyun"><option value="hepsi">{tk('lig.hepsi')}</option>{ALL.map((g) => <option key={g} value={g}>{gameName(g)}</option>)}</select>
+        {PERIODS.map((p) => <button key={p} className={`g-btn${period === p ? ' primary' : ''}`} onClick={() => setPeriod(p)}>{tk(`lig.${p}`)}</button>)}
       </div>
       <ol className="lg-list">
         {rows?.map((r, i) => (
           <li key={r.id} className={r.id === me ? 'ben' : ''}>
             <span className="lg-rank">{i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
             <span className="lg-name">{r.avatar} {r.name}</span>
-            <span className="lg-pts"><b>{r.points}</b> puan</span>
+            <span className="lg-pts"><b>{r.points}</b> {tk('lig.puan')}</span>
             <small className="muted">{r.wins}/{r.played}</small>
           </li>
         ))}
       </ol>
-      {rows && rows.length === 0 && <p className="muted">Bu dönemde henüz maç yok. İlk sen oyna, zirveye çık.</p>}
-      {!rows && <p className="muted">Yükleniyor…</p>}
+      {rows && rows.length === 0 && <p className="muted">{tk('lig.bos')}</p>}
+      {!rows && <p className="muted">…</p>}
     </section>
   )
 }
@@ -60,16 +61,16 @@ export function QuestsPanel() {
   const load = useCallback(() => joinPlatform().then(() => api<{ quests: QuestRow[]; xp: number; level: number }>('gorevler')).then(setData).catch((e: Error) => setError(e.message)), [])
   useEffect(() => { void load() }, [load])
   const claim = (id: string) => api<{ quests: QuestRow[]; xp: number; level: number }>('gorevler/al', { id }).then(setData).catch((e: Error) => setError(e.message))
-  if (!data) return <section className="g-panel"><h2>🎯 Görevler</h2><p className="muted">{error || 'Yükleniyor…'}</p></section>
+  if (!data) return <section className="g-panel"><h2>{tk('gorev.baslik')}</h2><p className="muted">{error || '…'}</p></section>
   const group = (period: 'gun' | 'hafta', title: string) => (
     <>
       <h3>{title}</h3>
       <ul className="q-list">
         {data.quests.filter((q) => q.period === period).map((q) => (
           <li key={q.id}>
-            <div><b>{q.title}</b><progress max={q.goal} value={q.progress} aria-label={`${q.progress} / ${q.goal}`} /><small className="muted">{q.progress} / {q.goal} · +{q.xp} deneyim</small></div>
-            {q.claimed ? <span className="q-done">✓ Alındı</span>
-              : <button className="g-btn primary" disabled={q.progress < q.goal} onClick={() => void claim(q.id)}>Ödülü al</button>}
+            <div><b>{tk(`gorev.${q.id}`)}</b><progress max={q.goal} value={q.progress} aria-label={`${q.progress} / ${q.goal}`} /><small className="muted">{q.progress} / {q.goal} · +{q.xp} XP</small></div>
+            {q.claimed ? <span className="q-done">{tk('gorev.alindi')}</span>
+              : <button className="g-btn primary" disabled={q.progress < q.goal} onClick={() => void claim(q.id)}>{tk('gorev.al')}</button>}
           </li>
         ))}
       </ul>
@@ -77,11 +78,11 @@ export function QuestsPanel() {
   )
   return (
     <section className="g-panel">
-      <h2>🎯 Görevler</h2>
-      <p className="muted small">⭐ {data.level}. seviye · {data.xp} deneyim. Ödüller yalnızca deneyim puanı ve rozettir.</p>
+      <h2>{tk('gorev.baslik')}</h2>
+      <p className="muted small">{tk('gorev.not', { level: data.level, xp: data.xp })}</p>
       {error && <p className="pcard-error">{error}</p>}
-      {group('gun', 'Bugün')}
-      {group('hafta', 'Bu hafta')}
+      {group('gun', tk('gorev.bugun'))}
+      {group('hafta', tk('gorev.hafta'))}
     </section>
   )
 }
@@ -92,7 +93,7 @@ interface TView extends Omit<TRow, 'joined'> {
   players: { id: string; name: string; avatar: string | null }[]
   matches: { round: number; slot: number; a: string | null; b: string | null; winner: string | null; how: string | null; code: string | null; deadline: number | null }[]
 }
-const STATUS = { kayit: 'Kayıt açık', oynaniyor: 'Oynanıyor', bitti: 'Bitti' }
+const STATUS = { kayit: 'tr.kayitAcik', oynaniyor: 'tr.oynaniyor', bitti: 'tr.bitti' }
 
 export function TournamentsPanel({ initial }: { initial: string | null }) {
   const [open, setOpen] = useState<string | null>(initial)
@@ -110,28 +111,28 @@ export function TournamentsPanel({ initial }: { initial: string | null }) {
   return (
     <>
       <section className="g-panel">
-        <h2>🏆 Ücretsiz turnuva aç</h2>
-        <p className="muted small">8, 16, 32 ya da 64 kişilik eleme turnuvası. Kayıt dolunca eşleşmeler kendiliğinden yapılır. Giriş ücreti ve para ödülü yoktur; şampiyon rozet kazanır.</p>
+        <h2>{tk('tr.ac')}</h2>
+        <p className="muted small">{tk('tr.acNot')}</p>
         <div className="g-row">
           <select value={form.game} onChange={(e) => setForm({ ...form, game: e.target.value })} aria-label="Oyun">{(list?.games ?? []).map((g) => <option key={g} value={g}>{gameName(g)}</option>)}</select>
-          <select value={form.size} onChange={(e) => setForm({ ...form, size: Number(e.target.value) })} aria-label="Kişi sayısı">{TOURNAMENT_SIZES.map((n) => <option key={n} value={n}>{n} kişi</option>)}</select>
-          <input value={form.name} maxLength={40} placeholder="Turnuva adı" onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="Turnuva adı" />
-          <button className="g-btn primary" onClick={() => void create()}>Turnuva aç</button>
+          <select value={form.size} onChange={(e) => setForm({ ...form, size: Number(e.target.value) })} aria-label="Kişi sayısı">{TOURNAMENT_SIZES.map((n) => <option key={n} value={n}>{tk('tr.kisi', { n })}</option>)}</select>
+          <input value={form.name} maxLength={40} placeholder={tk('tr.ad')} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label={tk('tr.ad')} />
+          <button className="g-btn primary" onClick={() => void create()}>{tk('tr.acBtn')}</button>
         </div>
         {error && <p className="pcard-error" role="alert">{error}</p>}
       </section>
       <section className="g-panel">
-        <h2>Turnuvalar</h2>
+        <h2>{tk('tr.liste')}</h2>
         <ul className="g-tables">
           {list?.list.map((r) => (
             <li key={r.id}>
               <span>{GAMES[r.game as 'satranc']?.info.emoji ?? '🏆'} {r.name}</span>
-              <small>{gameName(r.game)} · {r.status === 'kayit' ? `${r.joined}/${r.size} kayıt` : STATUS[r.status]}</small>
-              <button className="g-btn" onClick={() => show(r.id)}>{r.status === 'kayit' ? 'Katıl' : 'Tablo'}</button>
+              <small>{gameName(r.game)} · {r.status === 'kayit' ? tk('tr.kayit', { n: r.joined, max: r.size }) : tk(STATUS[r.status])}</small>
+              <button className="g-btn" onClick={() => show(r.id)}>{r.status === 'kayit' ? tk('tr.katil') : tk('tr.tablo')}</button>
             </li>
           ))}
-          {list && list.list.length === 0 && <li className="muted">Henüz turnuva yok. İlkini sen aç.</li>}
-          {!list && <li className="muted">Yükleniyor…</li>}
+          {list && list.list.length === 0 && <li className="muted">{tk('tr.yok')}</li>}
+          {!list && <li className="muted">…</li>}
         </ul>
       </section>
     </>
@@ -150,7 +151,7 @@ function TournamentView({ id, back }: { id: string; back: () => void }) {
     return () => window.clearInterval(timer)
   }, [load])
   const act = (what: 'katil' | 'ayril') => joinPlatform().then(() => api<TView>(`turnuva/${id}/${what}`, {})).then(setView).catch((e: Error) => setError(e.message))
-  if (!view) return <section className="g-panel"><button className="g-btn" onClick={back}>‹ Turnuvalar</button><p className="muted">{error || 'Yükleniyor…'}</p></section>
+  if (!view) return <section className="g-panel"><button className="g-btn" onClick={back}>{tk('tr.geri')}</button><p className="muted">{error || '…'}</p></section>
   const name = (pid: string | null) => (pid ? view.players.find((p) => p.id === pid)?.name ?? 'Oyuncu' : '—')
   const inside = view.players.some((p) => p.id === me)
   const mine = view.matches.find((m) => !m.winner && m.code && (m.a === me || m.b === me))
@@ -158,32 +159,32 @@ function TournamentView({ id, back }: { id: string; back: () => void }) {
   const rounds = Array.from({ length: roundsOf(view.size) }, (_, r) => r)
   return (
     <section className="g-panel">
-      <button className="g-btn" onClick={back}>‹ Turnuvalar</button>
+      <button className="g-btn" onClick={back}>{tk('tr.geri')}</button>
       <h2>🏆 {view.name}</h2>
-      <p className="muted">{isGameId(view.game) ? GAMES[view.game].info.name : gameName(view.game)} · {view.size} kişi · {STATUS[view.status]}{view.winner ? ` · Şampiyon: ${name(view.winner)} 🥇` : ''}</p>
+      <p className="muted">{gameName(view.game)} · {tk('tr.kisi', { n: view.size })} · {tk(STATUS[view.status])}{view.winner ? tk('tr.sampiyon', { who: name(view.winner) }) : ''}</p>
       {error && <p className="pcard-error" role="alert">{error}</p>}
       {view.status === 'kayit' && (
         <div className="g-row">
-          <span>{view.players.length} / {view.size} oyuncu</span>
-          {inside ? <button className="g-btn" onClick={() => void act('ayril')}>Kaydımı sil</button> : <button className="g-btn primary" onClick={() => void act('katil')}>Katıl</button>}
-          <button className="g-btn" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/oyunlar/?bolum=turnuva&t=${view.id}`)}>Bağlantıyı kopyala</button>
+          <span>{tk('tr.oyuncu', { n: view.players.length, max: view.size })}</span>
+          {inside ? <button className="g-btn" onClick={() => void act('ayril')}>{tk('tr.sil')}</button> : <button className="g-btn primary" onClick={() => void act('katil')}>{tk('tr.katil')}</button>}
+          <button className="g-btn" onClick={() => void navigator.clipboard?.writeText(`${location.origin}/oyunlar/?bolum=turnuva&t=${view.id}`)}>{tk('tr.kopyala')}</button>
         </div>
       )}
-      {mine && <p className="pz-ok">Sıradaki maçın hazır: {name(mine.a)} – {name(mine.b)}. <a href={link(mine.code!)}>Masaya git</a>. 15 dakika içinde gelmeyen oyuncu elenir.</p>}
+      {mine && <p className="pz-ok">{tk('tr.siradaki', { a: name(mine.a), b: name(mine.b) })} <a href={link(mine.code!)}>{tk('tr.masayaGit')}</a>. {tk('tr.elenir')}</p>}
       {view.status === 'kayit'
         ? <ul className="tr-players">{view.players.map((p) => <li key={p.id}>{p.avatar} {p.name}</li>)}</ul>
         : (
           <div className="tr-bracket">
             {rounds.map((r) => (
               <div key={r} className="tr-round">
-                <h3>{roundName(r, view.size)}</h3>
+                <h3>{roundLabel(r, view.size)}</h3>
                 {Array.from({ length: view.size / 2 ** (r + 1) }, (_, slot) => {
                   const m = view.matches.find((x) => x.round === r && x.slot === slot)
                   return (
                     <div key={slot} className="tr-match">
                       {[m?.a ?? null, m?.b ?? null].map((p, i) => <span key={i} className={m?.winner && m.winner === p ? 'win' : m?.winner ? 'lose' : ''}>{name(p)}</span>)}
-                      {m?.how === 'hukmen' && <small className="muted">hükmen</small>}
-                      {m && !m.winner && m.code && <a className="tr-watch" href={link(m.code, !(m.a === me || m.b === me))}>{m.a === me || m.b === me ? 'Oyna' : 'İzle'}</a>}
+                      {m?.how === 'hukmen' && <small className="muted">{tk('tr.hukmen')}</small>}
+                      {m && !m.winner && m.code && <a className="tr-watch" href={link(m.code, !(m.a === me || m.b === me))}>{m.a === me || m.b === me ? tk('tr.oyna') : tk('tr.izle')}</a>}
                     </div>
                   )
                 })}
@@ -193,4 +194,10 @@ function TournamentView({ id, back }: { id: string; back: () => void }) {
         )}
     </section>
   )
+}
+
+/** Tur adı seçili dilde: Final, Yarı final, Çeyrek final, Son N. */
+function roundLabel(round: number, size: number) {
+  const left = size / 2 ** round
+  return left === 2 ? tk('tr.final') : left === 4 ? tk('tr.yari') : left === 8 ? tk('tr.ceyrek') : tk('tr.son', { n: left })
 }

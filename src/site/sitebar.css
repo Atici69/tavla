@@ -18,5 +18,5 @@
 .site-dil option{color:#1d1433}
 /* Arapça: sayfa sağdan sola; oyun tahtaları ve taş dizileri soldan sağa kalır. */
 :lang(ar) body{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
-[dir=rtl] .kz-board,[dir=rtl] .em-board,[dir=rtl] .sb-board,[dir=rtl] .sd-grid,[dir=rtl] .kb-grid,[dir=rtl] .kb-keys,[dir=rtl] .dm-line,[dir=rtl] .dm-hand,[dir=rtl] .tr-bracket{direction:ltr}
+[dir=rtl] .kz-board,[dir=rtl] .em-board,[dir=rtl] .sb-board,[dir=rtl] .sd-grid,[dir=rtl] .kb-grid,[dir=rtl] .kb-keys,[dir=rtl] .dm-line,[dir=rtl] .dm-hand,[dir=rtl] .tr-bracket,[dir=rtl] .board-wrap,[dir=rtl] .istaka,[dir=rtl] .arka-istaka,[dir=rtl] .ana{direction:ltr}
 [dir=rtl] .g-card,[dir=rtl] .g-hub,[dir=rtl] .g-lobby{text-align:right}

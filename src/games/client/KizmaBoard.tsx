@@ -1,4 +1,5 @@
 import { HOME, TRACK } from '../kizma/rules'
+import { t as tx } from '../../i18n'
 
 interface View { players: number; pawns: number[][]; turn: number; dice: number | null; moves: number[]; last: { seat: number; dice: number; captured: number | null } | null }
 
@@ -59,7 +60,7 @@ export default function KizmaBoard({ view, seat, names, act }: { view: View; sea
       <div className="kz-center">
           <span className="kz-die" aria-live="polite">{view.dice ? FACES[view.dice] : view.last ? FACES[view.last.dice] : '🎲'}</span>
           {mine && view.dice === null && <button className="g-btn primary" onClick={() => act({ t: 'roll' })}>Zar at</button>}
-          {mine && view.dice !== null && <small>Bir piyon seç</small>}
+          {mine && view.dice !== null && <small>{tx('kz.sec')}</small>}
           {!mine && <small>{names[view.turn]} oynuyor</small>}
       </div>
       <div className="kz-legend">
