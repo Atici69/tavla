@@ -34,6 +34,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   videos: [],
 }
 
+// eslint-disable-next-line no-control-regex -- kontrol karakterleri bilerek temizleniyor
 const text = (value: unknown, max: number) => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max)
 /** Yalnızca site içi yollar ve https adresleri kabul edilir; javascript: gibi adresler boşaltılır. */
 export const safeUrl = (value: unknown) => {

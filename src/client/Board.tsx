@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { getLegalNextMoves, type BackgammonMove, type BackgammonPlayer, type BackgammonState } from '../shared/engine'
+import { playSound } from './sound'
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
 const range = (from: number, to: number) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => from + (to > from ? i : -i))
 
-function Die({ value, index }: { value: number; index: number }) {
+function Die({ value, index, used }: { value: number; index: number; used?: boolean }) {
   return (
-    <span className="die" style={{ animationDelay: `${index * 60}ms` }} aria-label={`Zar ${value}`}>
+    <span className={`die${used ? ' used' : ''}`} style={{ animationDelay: `${index * 60}ms` }} role="img" aria-label={`Zar ${value}`}>
       {Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[value].includes(i) ? 'pip' : ''} />)}
     </span>
   )
@@ -19,6 +20,10 @@ interface Props {
   onRoll: () => void
   onMove: (move: BackgammonMove) => void
   onPass: () => void
+  /** Rakibin (ya da bilgisayarın) son turundaki hamleler; tahtada iz olarak gösterilir. */
+  lastMoves?: BackgammonMove[]
+  /** Açılış zarı gibi, oyuncunun atmadığı zarlar için kısa açıklama. */
+  diceNote?: string
 }
 
 interface DragState {
@@ -47,7 +52,22 @@ function dropTargetAt(x: number, y: number): number | 'off' | null {
   return Number.isInteger(index) ? index : null
 }
 
-export default function Board({ state, you, canPlay, onRoll, onMove, onPass }: Props) {
+/** Zar, pul ve kırma seslerini durum değişikliğinden çıkarır. */
+function useBoardSounds(state: BackgammonState) {
+  const previous = useRef(state)
+  useEffect(() => {
+    const before = previous.current
+    previous.current = state
+    if (before === state) return
+    if (state.winner) return
+    if (before.dice.length === 0 && state.dice.length > 0) return playSound('dice')
+    if (state.bar.white > before.bar.white || state.bar.black > before.bar.black) return playSound('hit')
+    const moved = state.points.some((p, i) => p.count !== before.points[i].count) || state.borneOff.white !== before.borneOff.white || state.borneOff.black !== before.borneOff.black
+    if (moved) playSound('move')
+  }, [state])
+}
+
+export default function Board({ state, you, canPlay, onRoll, onMove, onPass, lastMoves = [], diceNote }: Props) {
   const [selected, setSelected] = useState<number | 'bar' | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const press = useRef<Press | null>(null)
@@ -56,6 +76,9 @@ export default function Board({ state, you, canPlay, onRoll, onMove, onPass }: P
   const myTurn = canPlay && state.currentPlayer === you && !state.winner
   const moves = useMemo(() => (myTurn ? getLegalNextMoves(state) : []), [state, myTurn])
   useEffect(() => { setSelected(null); setDrag(null) }, [state])
+  useBoardSounds(state)
+  const trailFrom = new Set(lastMoves.map((m) => m.from))
+  const trailTo = new Set(lastMoves.map((m) => m.to))
 
   useEffect(() => {
     const finishDrag = (event: PointerEvent, cancelled: boolean) => {
@@ -121,14 +144,17 @@ export default function Board({ state, you, canPlay, onRoll, onMove, onPass }: P
       source === index ? 'selected' : '', targets.some((m) => m.to === index) ? 'target' : '',
       source === null && moves.some((m) => m.from === index) ? 'movable' : '',
       drag?.from === index ? 'dragging' : '', drag?.over === index ? 'drag-over' : '',
+      trailFrom.has(index) ? 'iz-kaynak' : '', trailTo.has(index) ? 'iz-hedef' : '',
     ]
+    const label = `Hane ${you === 'white' ? 24 - index : index + 1}: ${p.count ? `${p.count} ${p.owner === you ? 'senin' : 'rakip'} pul` : 'boş'}${targets.some((m) => m.to === index) ? ', buraya oynayabilirsin' : ''}`
     return (
       <button key={index} className={classes.join(' ')} data-drop={index} onClick={() => tap(index)}
-        onPointerDown={startPress(index)} aria-label={`Hane ${index + 1}: ${p.count} pul`}>
+        onPointerDown={startPress(index)} aria-label={label}>
         <span className="stack">
           {Array.from({ length: Math.min(p.count, 5) }, (_, i) => (
-            <i key={i} className={`checker ${p.owner}`}>{i === 4 && p.count > 5 ? p.count : ''}</i>
+            <i key={i} className={`checker ${p.owner}`} />
           ))}
+          {p.count > 5 && <b className="fazla" aria-hidden>{p.count}</b>}
         </span>
       </button>
     )
@@ -143,8 +169,10 @@ export default function Board({ state, you, canPlay, onRoll, onMove, onPass }: P
           const count = state.bar[owner]
           const canDrag = owner === you && moves.some((m) => m.from === 'bar')
           return count > 0 && (
-            <i className={`checker ${owner} ${canDrag ? 'pulse' : ''}`}
-              onPointerDown={canDrag ? startPress('bar') : undefined}>{count > 1 ? count : ''}</i>
+            <button type="button" className={`checker bar-pul ${owner} ${canDrag ? 'pulse' : ''}`} disabled={!canDrag}
+              aria-label={`Bar: ${count} ${owner === you ? 'kırık pulun' : 'rakibin kırık pulu'}`}
+              onClick={canDrag ? () => setSelected('bar') : undefined}
+              onPointerDown={canDrag ? startPress('bar') : undefined}>{count > 1 ? count : ''}</button>
           )
         })()}
       </div>
@@ -157,14 +185,16 @@ export default function Board({ state, you, canPlay, onRoll, onMove, onPass }: P
       <div className="board">
         <div className="half">{half(top, true)}</div>
         <div className="middle">
-          {state.dice.map((die, i) => <Die key={`${state.currentPlayer}-${i}-${die}-${state.dice.length}`} value={die} index={i} />)}
-          {myTurn && state.dice.length === 0 && <button className="gold big" onClick={onRoll}>🎲 Zar at</button>}
+          {state.dice.length > 0 && <span className={`zar-sahibi ${state.currentPlayer}`} aria-hidden />}
+          {state.dice.map((die, i) => <Die key={`${state.currentPlayer}-${i}-${die}`} value={die} index={i} />)}
+          {diceNote && state.dice.length > 0 && <small className="zar-notu">{diceNote}</small>}
+          {myTurn && state.dice.length === 0 && <button className="gold big zar-at" onClick={onRoll}>🎲 Zar at</button>}
           {myTurn && state.dice.length > 0 && moves.length === 0 && <button className="gold" onClick={onPass}>Hamle yok, sırayı geç</button>}
         </div>
         <div className="half">{half(bottom, false)}</div>
       </div>
-      <div className={`tray ${drag?.over === 'off' ? 'drag-over' : ''}`} data-drop={targets.some((m) => m.to === 'off') ? 'off' : undefined}>
-        <span>Toplanan · Sen {state.borneOff[you]} · Rakip {state.borneOff[you === 'white' ? 'black' : 'white']}</span>
+      <div className={`tray ${drag?.over === 'off' ? 'drag-over' : ''} ${targets.some((m) => m.to === 'off') ? 'acik' : ''}`} data-drop={targets.some((m) => m.to === 'off') ? 'off' : undefined}>
+        <span className="toplanan"><i className={`checker mini ${you}`} /> Sen {state.borneOff[you]}/15 <i className={`checker mini ${you === 'white' ? 'black' : 'white'}`} /> Rakip {state.borneOff[you === 'white' ? 'black' : 'white']}/15</span>
         {targets.some((m) => m.to === 'off') && <button className="gold" onClick={() => tap('off')}>Pulu topla ⬆</button>}
       </div>
       {drag && <span className={`drag-ghost ${you}`} style={{ left: drag.x, top: drag.y }} aria-hidden />}

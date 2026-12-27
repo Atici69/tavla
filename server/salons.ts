@@ -16,6 +16,17 @@ export class SalonDirectory extends DurableObject<SalonEnv> {
     else await this.ctx.storage.put(key, info)
   }
 
+  /** Salon dışı (davet, rastgele) masalar dahil, şu an dolu görünen masa ve oyuncu sayısı. */
+  async live(game: SalonGame) {
+    const now = Date.now()
+    const rows = [...(await this.ctx.storage.list<TableInfo>({ prefix: `t:${game}:` })).values()].filter((t) => now - t.at < STALE_MS)
+    return {
+      players: rows.reduce((sum, t) => sum + t.players.length, 0),
+      tables: rows.length,
+      playing: rows.filter((t) => t.playing).length,
+    }
+  }
+
   async list(game: SalonGame) {
     const now = Date.now()
     const rows = [...(await this.ctx.storage.list<TableInfo>({ prefix: `t:${game}:` })).values()].filter((t) => now - t.at < STALE_MS)
@@ -28,6 +39,11 @@ const directory = (env: SalonEnv) => env.SALONS.get(env.SALONS.idFromName('salon
 /** Masaların doluluk bildirimi; oyunu asla bozmaz. */
 export async function reportTable(env: SalonEnv, info: { game: SalonGame; code: string; players: string[]; playing: boolean }) {
   try { await directory(env).report(info) } catch (error) { console.error('salon raporu', error) }
+}
+
+/** Lobi için canlı sayılar; okunamazsa sıfır döner. */
+export async function liveTables(env: SalonEnv, game: SalonGame) {
+  try { return await directory(env).live(game) } catch { return { players: 0, tables: 0, playing: 0 } }
 }
 
 export async function salonFetch(request: Request, env: SalonEnv): Promise<Response | null> {
