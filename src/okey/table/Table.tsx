@@ -36,6 +36,12 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   const pendingSlot = useRef<number | null>(null)
   const prevHand = useRef<string[]>([])
   const [fresh, setFresh] = useState<string | null>(null)
+  // Parmak yığının dışında kalkarsa sürükleme hayaleti ekranda asılı kalmasın.
+  useEffect(() => {
+    const clear = () => { if (!pilePress.current) setPileDrag(null) }
+    window.addEventListener('pointerup', clear)
+    return () => window.removeEventListener('pointerup', clear)
+  }, [])
 
   useEffect(() => {
     const onResize = () => setCols(window.innerWidth < 700 ? 13 : 16)
@@ -176,7 +182,8 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
       : view.mustUse ? 'Aldığın taşı kullan (aç / işle) ya da geri bırak.'
         : fresh ? 'Yeni taş yeşil çerçeveli. İstediğin yere dokunarak taşı, sonra atacağını BURAYA AT alanına bırak.' : 'Atacağın taşı sürükleyip sağ alttaki BURAYA AT alanına bırak.'
 
-  const Rakip = ({ seat, place }: { seat: number; place: string }) => (
+  // Bileşen değil düz işlev: her çizimde yeniden kurulmasın, sürükleme yarıda kesilmesin.
+  const rakip = (seat: number, place: string) => (
     <div className={`rakip ${place}${view.turn === seat && !view.finished ? ' sirada' : ''}`}>
       <div className="etiket"><b>{names[seat]}</b><small>{view.counts[seat]} taş{view.opened[seat] ? ' · açtı' : ''}</small>{bubbles.get(seat) && <span className="balon">{bubbles.get(seat)}</span>}</div>
       <div className="arka-istaka">{Array.from({ length: Math.min(view.counts[seat], 15) }, (_, i) => <i key={i} />)}</div>
@@ -184,7 +191,7 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
   )
 
   // Her oyuncu taşını sağına atar; sıradaki oyuncu solundaki atığı alabilir.
-  const Atik = ({ seat, area }: { seat: number; area: string }) => {
+  const atik = (seat: number, area: string) => {
     const tile = view.thrown[seat]
     const mineTarget = seat === view.seat
     const takeFrom = seat === rel(3)
@@ -220,13 +227,13 @@ export default function Table({ kind, online, onExit }: { kind: Kind; online: On
       </header>
 
       <main>
-        <Rakip seat={rel(2)} place="ust" />
-        <Rakip seat={rel(3)} place="sol" />
-        <Rakip seat={rel(1)} place="sag" />
-        <Atik seat={rel(2)} area="k-ust-sol" />
-        <Atik seat={rel(1)} area="k-ust-sag" />
-        <Atik seat={rel(3)} area="k-alt-sol" />
-        <Atik seat={view.seat} area="k-alt-sag" />
+        {rakip(rel(2), "ust")}
+        {rakip(rel(3), "sol")}
+        {rakip(rel(1), "sag")}
+        {atik(rel(2), "k-ust-sol")}
+        {atik(rel(1), "k-ust-sag")}
+        {atik(rel(3), "k-alt-sol")}
+        {atik(view.seat, "k-alt-sag")}
         <div className="orta">
           {is101 && <div className="perler">
             {view.melds.length + view.pairs.length === 0 && <p>Açılan perler burada görünür. Açmak için 101 puan veya 5 çift gerekir.</p>}
