@@ -30,11 +30,8 @@ export const DEFAULT_CONTENT: SiteContent = {
     { image: '/media/okey-lobi.jpg', caption: 'Okey lobisi ve çipler' },
     { image: '/media/tavla-lobi.jpg', caption: 'Tavla ana ekranı' },
   ],
-  videos: [
-    { title: 'Klasik Okey oynanış', url: '/media/okey-oynanis.mp4', poster: '/media/okey-masa.jpg' },
-    { title: '101 Okey oynanış', url: '/media/101-oynanis.mp4', poster: '/media/101-masa.jpg' },
-    { title: 'Tavla oynanış', url: '/media/tavla-oynanis.mp4', poster: '/media/tavla-masa.jpg' },
-  ],
+  // Videolar oyun tasarımı netleşince yönetim panelinden eklenecek.
+  videos: [],
 }
 
 const text = (value: unknown, max: number) => String(value ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max)

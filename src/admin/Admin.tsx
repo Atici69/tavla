@@ -210,7 +210,7 @@ export default function Admin() {
           </ul>
         )}
       </section>
-      <p className="hint">Varsayılan içerik: {DEFAULT_CONTENT.banners.length} banner, {DEFAULT_CONTENT.shots.length} görüntü, {DEFAULT_CONTENT.videos.length} video.</p>
+      <p className="hint">Varsayılan içerik: {DEFAULT_CONTENT.banners.length} banner, {DEFAULT_CONTENT.shots.length} görüntü, {DEFAULT_CONTENT.videos.length} video (videolar panelden eklenir).</p>
     </div>
   )
 }
