@@ -60,7 +60,7 @@ export default function App() {
   const home = () => { save('tavla-room', ''); history.replaceState(null, '', location.pathname); setInvite(''); setScreen({ kind: 'home' }) }
   const keepName = () => save('tavla-name', name)
   const play = (code: string, create: boolean) => { keepName(); setScreen({ kind: 'online', code, create }) }
-  const paired = useCallback((code: string) => play(code, false), [name])
+  const paired = useCallback((code: string) => { save('tavla-name', name); setScreen({ kind: 'online', code, create: false }) }, [name])
   const toSolo = useCallback(() => setScreen({ kind: 'solo' }), [])
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { addTotals, apply, botTurn, createMatch, PenaltyError, turnSeat, viewFor, type Action, type Kind, type Match, type TableRules, type Totals } from '../src/okey/shared/match'
-import { DAILY_BONUS, STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
+import { STAKES, START_CHIPS, type ChatLine, type ClientMessage, type Profile } from '../src/okey/shared/protocol'
 
 import { reportTable, type SalonEnv } from './salons'
 import { cleanChat } from '../src/site/chat'

@@ -18,7 +18,7 @@ function FriendRow({ friend, onRemove, onInvite }: { friend: Friend; onRemove: (
   const [info, setInfo] = useState<{ rating: number; wins: number; losses: number; name: string } | null>(null)
   useEffect(() => {
     let alive = true
-    fetch(`/api/tavla/oyuncu?id=${friend.id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive) setInfo(d) }).catch(() => { /* çevrimdışı */ })
+    fetch(`/api/tavla/oyuncu?id=${friend.id}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive) setInfo(d as typeof info) }).catch(() => { /* çevrimdışı */ })
     return () => { alive = false }
   }, [friend.id])
   return (
