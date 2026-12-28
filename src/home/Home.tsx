@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import AdSlot from '../client/AdSlot'
 import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
-import WeeklyBoard from '../site/WeeklyBoard'
 import Snow from '../site/Snow'
-import PlayerCard from '../site/PlayerCard'
+import { joinPlatform, type PlatformProfile } from '../site/platform'
 import FriendsPanel, { NotesBell, usePresence } from '../site/FriendsPanel'
 import { t } from '../i18n'
 import { useProfile } from '../site/profile'
@@ -114,6 +113,19 @@ export function MoreGames() {
   )
 }
 
+/** Ana sayfada yalnızca kısa profil özeti; skorlar, rozetler ve son maçlar profil sayfasında. */
+function ProfileStrip() {
+  const [profile, setProfile] = useState<PlatformProfile | null>(null)
+  useEffect(() => { joinPlatform().then(setProfile).catch(() => setProfile(null)) }, [])
+  return (
+    <a className="profil-ozet" href="/profil/">
+      <span className="pcard-avatar" aria-hidden="true">{profile ? (profile.avatar || profile.name.slice(0, 1).toLocaleUpperCase('tr')) : '👤'}</span>
+      <span className="profil-ozet-ad"><b>{profile?.name ?? t('profil.baslik')}</b>{profile?.level !== undefined && <small>⭐ {t('profil.seviye', { n: profile.level })}</small>}</span>
+      <span className="profil-ozet-git">{t('hm.profilimeGit')}</span>
+    </a>
+  )
+}
+
 function Games() {
   return (
     <section className="games" id="oyunlar">
@@ -135,33 +147,6 @@ function Games() {
       </div>
       <MoreGames />
       <a className="more-games" href="/oyunlar/">{t('hm.tumOyunlar')}</a>
-    </section>
-  )
-}
-
-function Shots({ content }: { content: SiteContent }) {
-  const shots = content.shots
-  const track = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = track.current
-    if (!el || shots.length < 2) return
-    const timer = window.setInterval(() => {
-      const card = el.querySelector<HTMLElement>('.shot')
-      if (!card) return
-      const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4
-      el.scrollTo({ left: end ? 0 : el.scrollLeft + card.offsetWidth + 14, behavior: 'smooth' })
-    }, 3500)
-    return () => window.clearInterval(timer)
-  }, [shots.length])
-  if (!shots.length) return null
-  return (
-    <section className="shots">
-      <h2 className="title"><span>{t('hm.kareler')}</span></h2>
-      <div className="shot-track" ref={track}>
-        {shots.map((shot, i) => (
-          <figure key={i} className="shot"><Picture src={shot.image} alt={shot.caption || t('hm.goruntu')} /><figcaption>{shot.caption}</figcaption></figure>
-        ))}
-      </div>
     </section>
   )
 }
@@ -217,10 +202,7 @@ export default function Home() {
       <main>
         <a className="hemen" href="/okey/?oyun=okey&hemen=1"><b>{t('ob.hemen')}</b><small>{t('hm.hemenAlt')}</small></a>
         <Hero content={content} />
-        <section className="blok" id="profil">
-          <h2>{t('profil.baslik')}</h2>
-          <PlayerCard />
-        </section>
+        <ProfileStrip />
         <section className="blok" id="arkadaslar">
           <h2>{t('ui.arkadaslarim')}</h2>
           <FriendsPanel />
@@ -230,8 +212,6 @@ export default function Home() {
           <RewardsPanel api={api} />
         </section>
         <Games />
-        <section className="blok"><WeeklyBoard /></section>
-        <Shots content={content} />
         <Videos content={content} />
         <AdSlot place="lobi" />
         <section className="why">

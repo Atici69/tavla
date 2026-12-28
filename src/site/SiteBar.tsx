@@ -2,7 +2,7 @@ import AccountButton from './AccountButton'
 import { formatNumber, LOCALES, locale, setLocale, t, type Locale } from '../i18n'
 import './sitebar.css'
 
-type Page = 'home' | 'okey' | '101' | 'tavla' | 'oyunlar'
+type Page = 'home' | 'okey' | '101' | 'tavla' | 'oyunlar' | 'profil'
 
 /** Bütün oyunlarda ve ana sayfada aynı üst şerit; dil seçimi de burada. */
 export default function SiteBar({ page, chips }: { page: Page; chips?: number | null }) {
@@ -16,6 +16,7 @@ export default function SiteBar({ page, chips }: { page: Page; chips?: number | 
         {link('101', '/okey/?oyun=101', t('nav.101'))}
         {link('tavla', '/tavla/', t('nav.tavla'))}
         {link('oyunlar', '/oyunlar/', t('nav.oyunlar'))}
+        {link('profil', '/profil/', t('nav.profil'))}
       </nav>
       <div className="site-sag">
         <select className="site-dil" value={locale()} onChange={(e) => change(e.target.value as Locale)} aria-label={t('dil.sec')}>

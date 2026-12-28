@@ -524,4 +524,7 @@ export const en: Record<MessageKey, string> = {
   'hm.tur.bulmaca': 'Puzzle',
   'hm.digerOyunlar': 'More games',
   'hm.tumOyunlar': '🎲 All games, tournaments and leagues ›',
+  'nav.profil': 'My profile',
+  'hm.profilimeGit': 'Go to my profile ›',
+  'hm.anaSayfa': '← Home',
 }

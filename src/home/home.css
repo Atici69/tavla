@@ -175,3 +175,12 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .track-arrow.left{left:-6px}.track-arrow.right{right:-6px}
 @media (max-width:640px){.track-arrow{display:none}}
 @media (prefers-reduced-motion:reduce){.emoji-art{animation:none}}
+/* Ana sayfada kısa profil özeti */
+.profil-ozet{display:flex;align-items:center;gap:14px;margin:26px auto 0;max-width:560px;padding:14px 18px;border-radius:18px;background:#fff;text-decoration:none;color:#1e1537;box-shadow:0 8px 24px #7b2cff22;transition:transform .2s}
+.profil-ozet:hover{transform:translateY(-3px)}
+.profil-ozet .pcard-avatar{flex:0 0 auto}
+.profil-ozet-ad{display:flex;flex-direction:column;flex:1;min-width:0}
+.profil-ozet-ad b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profil-ozet-ad small{color:#5b5078}
+.profil-ozet-git{font-weight:900;color:#7b2cff;white-space:nowrap}
+.profil-geri{text-align:center;margin-top:24px}.profil-geri a{font-weight:800;color:#7b2cff}
