@@ -519,4 +519,9 @@ export const ar: Record<MessageKey, string> = {
   'hm.enSevilen': 'الأكثر حبًا',
   'hm.strateji': 'استراتيجية',
   'hm.klasik': 'كلاسيكية',
+  'hm.tur.masa': 'لعبة طاولة',
+  'hm.tur.strateji': 'استراتيجية',
+  'hm.tur.bulmaca': 'لغز',
+  'hm.digerOyunlar': 'ألعاب أخرى',
+  'hm.tumOyunlar': '🎲 كل الألعاب والبطولات والدوريات ›',
 }

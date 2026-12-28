@@ -164,3 +164,14 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .bell-item a{align-self:flex-start;text-decoration:none}
 .more-games{display:block;margin:14px auto 0;max-width:560px;text-align:center;padding:14px 18px;border-radius:999px;background:#fff;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #7b2cff22}
 .pcard-privacy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid #0001}
+/* Diğer oyunlar: ilk üç oyunla aynı büyük kartlar, kayan şerit */
+.more-wrap{position:relative;margin-top:18px}
+.game-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 14px;scrollbar-width:thin;scrollbar-color:#7b2cff66 transparent}
+.game-track::-webkit-scrollbar{height:6px}.game-track::-webkit-scrollbar-thumb{background:#7b2cff66;border-radius:3px}
+.game-track .game{flex:0 0 min(74vw,260px);scroll-snap-align:start}
+.game-track .game:hover{transform:translateY(-4px)}
+.emoji-art{font-size:72px;line-height:1;filter:drop-shadow(0 6px 14px #0002);animation:bob 3s ease-in-out infinite}
+.track-arrow{position:absolute;top:50%;z-index:3;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#3a2a63;font-size:24px;font-weight:900;box-shadow:0 6px 18px #7b2cff33;cursor:pointer}
+.track-arrow.left{left:-6px}.track-arrow.right{right:-6px}
+@media (max-width:640px){.track-arrow{display:none}}
+@media (prefers-reduced-motion:reduce){.emoji-art{animation:none}}
