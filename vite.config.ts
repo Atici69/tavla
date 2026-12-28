@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
-      input: { main: 'index.html', okey: 'okey/index.html', tavla: 'tavla/index.html', yonetim: 'yonetim/index.html', oyunlar: 'oyunlar/index.html' },
+      input: { main: 'index.html', okey: 'okey/index.html', tavla: 'tavla/index.html', yonetim: 'yonetim/index.html', oyunlar: 'oyunlar/index.html', profil: 'profil/index.html' },
     },
   },
   test: {

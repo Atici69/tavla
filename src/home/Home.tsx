@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import AdSlot from '../client/AdSlot'
 import SiteBar from '../site/SiteBar'
 import RewardsPanel from '../site/RewardsPanel'
-import WeeklyBoard from '../site/WeeklyBoard'
 import Snow from '../site/Snow'
-import PlayerCard from '../site/PlayerCard'
+import { joinPlatform, type PlatformProfile } from '../site/platform'
 import FriendsPanel, { NotesBell, usePresence } from '../site/FriendsPanel'
 import { t } from '../i18n'
 import { useProfile } from '../site/profile'
@@ -64,6 +63,69 @@ function Ticker({ lines }: { lines: string[] }) {
   return <div className="ticker" aria-label={t('hm.duyurular')}><div className="ticker-row">{row.map((line, i) => <span key={i}>✦ {line}</span>)}</div></div>
 }
 
+/** İlk üç oyunun altında, aynı büyük kartlarla kayan şerit: Okey sitesindeki diğer bütün oyunlar. */
+const MORE = [
+  { key: 'domino', emoji: '🁫', badge: 'hm.tur.masa', link: '/oyunlar/?oyun=domino', color: '#ff7a00' },
+  { key: 'kizma', emoji: '🎲', badge: 'hm.tur.masa', link: '/oyunlar/?oyun=kizma', color: '#e53935' },
+  { key: 'emlak', emoji: '🏘️', badge: 'hm.tur.masa', link: '/oyunlar/?oyun=emlak', color: '#2e9d4f' },
+  { key: 'satranc', emoji: '♞', badge: 'hm.tur.strateji', link: '/oyunlar/?oyun=satranc', color: '#5c4bdb' },
+  { key: 'dama', emoji: '⛀', badge: 'hm.tur.strateji', link: '/oyunlar/?oyun=dama', color: '#b5651d' },
+  { key: 'dorttas', emoji: '🔴', badge: 'hm.tur.strateji', link: '/oyunlar/?oyun=dorttas', color: '#1e88e5' },
+  { key: 'reversi', emoji: '⚫', badge: 'hm.tur.strateji', link: '/oyunlar/?oyun=reversi', color: '#00897b' },
+  { key: 'sudoku', emoji: '🔢', badge: 'hm.tur.bulmaca', link: '/oyunlar/?bulmaca=sudoku', color: '#d81b60' },
+  { key: 'kelime', emoji: '🔤', badge: 'hm.tur.bulmaca', link: '/oyunlar/?bulmaca=kelime', color: '#8e24aa' },
+] as const
+
+export function MoreGames() {
+  const track = useRef<HTMLDivElement>(null)
+  const [paused, setPaused] = useState(false)
+  const step = (dir: number) => {
+    const el = track.current
+    const card = el?.querySelector<HTMLElement>('.game')
+    if (!el || !card) return
+    const width = card.offsetWidth + 16
+    const rtl = getComputedStyle(el).direction === 'rtl'
+    const end = Math.abs(el.scrollLeft) + el.clientWidth >= el.scrollWidth - 4
+    if (dir > 0 && end) el.scrollTo({ left: 0, behavior: 'smooth' })
+    else el.scrollBy({ left: dir * width * (rtl ? -1 : 1), behavior: 'smooth' })
+  }
+  useEffect(() => {
+    if (paused || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => step(1), 3000)
+    return () => window.clearInterval(timer)
+  }, [paused])
+  return (
+    <div className="more-wrap" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)}>
+      <button className="track-arrow left" aria-label={t('hm.onceki')} onClick={() => step(-1)}>‹</button>
+      <div className="game-track" ref={track} role="list" aria-label={t('hm.digerOyunlar')}>
+        {MORE.map((game) => (
+          <a key={game.key} role="listitem" className={`game g-${game.key}`} href={game.link} style={{ ['--c' as string]: game.color }}>
+            <span className="badge">{t(game.badge)}</span>
+            <div className="art"><span className="emoji-art" aria-hidden>{game.emoji}</span></div>
+            <h3>{t(`oyun.${game.key}`)}</h3>
+            <p>{t(`satir.${game.key}`)}</p>
+            <span className="play">{t('hm.hemenOk')}</span>
+          </a>
+        ))}
+      </div>
+      <button className="track-arrow right" aria-label={t('hm.sonraki')} onClick={() => step(1)}>›</button>
+    </div>
+  )
+}
+
+/** Ana sayfada yalnızca kısa profil özeti; skorlar, rozetler ve son maçlar profil sayfasında. */
+function ProfileStrip() {
+  const [profile, setProfile] = useState<PlatformProfile | null>(null)
+  useEffect(() => { joinPlatform().then(setProfile).catch(() => setProfile(null)) }, [])
+  return (
+    <a className="profil-ozet" href="/profil/">
+      <span className="pcard-avatar" aria-hidden="true">{profile ? (profile.avatar || profile.name.slice(0, 1).toLocaleUpperCase('tr')) : '👤'}</span>
+      <span className="profil-ozet-ad"><b>{profile?.name ?? t('profil.baslik')}</b>{profile?.level !== undefined && <small>⭐ {t('profil.seviye', { n: profile.level })}</small>}</span>
+      <span className="profil-ozet-git">{t('hm.profilimeGit')}</span>
+    </a>
+  )
+}
+
 function Games() {
   return (
     <section className="games" id="oyunlar">
@@ -83,34 +145,8 @@ function Games() {
           </a>
         ))}
       </div>
-      <a className="more-games" href="/oyunlar/">{t('hm.digerleri')}</a>
-    </section>
-  )
-}
-
-function Shots({ content }: { content: SiteContent }) {
-  const shots = content.shots
-  const track = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = track.current
-    if (!el || shots.length < 2) return
-    const timer = window.setInterval(() => {
-      const card = el.querySelector<HTMLElement>('.shot')
-      if (!card) return
-      const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4
-      el.scrollTo({ left: end ? 0 : el.scrollLeft + card.offsetWidth + 14, behavior: 'smooth' })
-    }, 3500)
-    return () => window.clearInterval(timer)
-  }, [shots.length])
-  if (!shots.length) return null
-  return (
-    <section className="shots">
-      <h2 className="title"><span>{t('hm.kareler')}</span></h2>
-      <div className="shot-track" ref={track}>
-        {shots.map((shot, i) => (
-          <figure key={i} className="shot"><Picture src={shot.image} alt={shot.caption || t('hm.goruntu')} /><figcaption>{shot.caption}</figcaption></figure>
-        ))}
-      </div>
+      <MoreGames />
+      <a className="more-games" href="/oyunlar/">{t('hm.tumOyunlar')}</a>
     </section>
   )
 }
@@ -166,10 +202,7 @@ export default function Home() {
       <main>
         <a className="hemen" href="/okey/?oyun=okey&hemen=1"><b>{t('ob.hemen')}</b><small>{t('hm.hemenAlt')}</small></a>
         <Hero content={content} />
-        <section className="blok" id="profil">
-          <h2>{t('profil.baslik')}</h2>
-          <PlayerCard />
-        </section>
+        <ProfileStrip />
         <section className="blok" id="arkadaslar">
           <h2>{t('ui.arkadaslarim')}</h2>
           <FriendsPanel />
@@ -179,8 +212,6 @@ export default function Home() {
           <RewardsPanel api={api} />
         </section>
         <Games />
-        <section className="blok"><WeeklyBoard /></section>
-        <Shots content={content} />
         <Videos content={content} />
         <AdSlot place="lobi" />
         <section className="why">

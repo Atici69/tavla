@@ -16,7 +16,7 @@ function badgeName(badge: string) {
   return `${gameName(game)} · ${t(key)}`
 }
 
-/** Ana sayfadaki ortak profil kartı: avatar, ad, oyun istatistikleri, rozetler ve son maçlar. */
+/** Profil sayfasındaki ortak profil kartı: avatar, ad, oyun istatistikleri, rozetler ve son maçlar. */
 export default function PlayerCard() {
   const [profile, setProfile] = useState<PlatformProfile | null | undefined>(undefined)
   const [editing, setEditing] = useState(false)

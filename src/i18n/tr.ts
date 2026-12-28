@@ -517,6 +517,14 @@ export const tr = {
   'hm.enSevilen': 'En sevilen',
   'hm.strateji': 'Strateji',
   'hm.klasik': 'Klasik',
+  'hm.tur.masa': 'Masa oyunu',
+  'hm.tur.strateji': 'Strateji',
+  'hm.tur.bulmaca': 'Bulmaca',
+  'hm.digerOyunlar': 'Diğer oyunlar',
+  'hm.tumOyunlar': '🎲 Tüm oyunlar, turnuvalar ve ligler ›',
+  'nav.profil': 'Profilim',
+  'hm.profilimeGit': 'Profilime git ›',
+  'hm.anaSayfa': '← Ana sayfa',
 } as const
 
 export type MessageKey = keyof typeof tr
